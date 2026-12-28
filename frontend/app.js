@@ -29,14 +29,14 @@ function toast(msg) {
 const VIEW_TITLES = {
   dashboard: 'Home', inventory: 'Inventory', staging: 'Pattern Staging',
   production: 'Production Bay', assembly: 'Assembly & Fitment',
-  jobcosting: 'Job Costing', pos: 'POS / Checkout', reports: 'Reports', settings: 'Settings',
+  jobcosting: 'Job Costing', pos: 'POS / Checkout', payroll: 'Payroll', reports: 'Reports', settings: 'Settings',
 };
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-visible', v.id === 'view-' + name));
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('is-active', b.dataset.view === name));
   $('#crumbView').textContent = VIEW_TITLES[name] || name;
   const hint = $('#view-' + name);
-  if (hint && !hint.dataset.filled && ['staging','production','assembly','jobcosting','settings'].includes(name)) {
+  if (false && hint && !hint.dataset.filled) { // all views are real now; kept as a safety net
     hint.dataset.filled = '1';
     hint.innerHTML = `<article class="card"><header class="card-head"><div><h2>${VIEW_TITLES[name]}</h2>
       <p class="card-sub">Next increment — this screen is scaffolded and will be wired to the API next.</p></div></header></article>`;
@@ -45,6 +45,12 @@ function showView(name) {
   if (name === 'dashboard') renderDashboard();
   if (name === 'pos') renderPos();
   if (name === 'reports') loadJournal();
+  if (name === 'staging') renderStaging();
+  if (name === 'production') renderProduction();
+  if (name === 'assembly') renderQc();
+  if (name === 'jobcosting') renderJobCosting();
+  if (name === 'payroll') loadPayroll();
+  if (name === 'settings') loadSettings();
 }
 $('#mainNav').addEventListener('click', e => {
   const btn = e.target.closest('[data-view]'); if (btn) showView(btn.dataset.view);
@@ -366,6 +372,173 @@ $('#btnBackup').addEventListener('click', async e => {
   try { const r = await api('/api/backup', { method: 'POST', body: '{}' }); out.textContent = '✔ Saved to ' + r.file; toast('Backup complete.'); }
   catch (err) { out.textContent = 'Failed: ' + err.message; }
   finally { btn.disabled = false; }
+});
+
+/* ---------- Shop-floor boards (staging / production / QC) ----------
+   The API has no work-order/BOM endpoints, so these boards run on live
+   stock + ledger data. QC ticks are a browser-local session checklist. */
+function renderStaging() {
+  const tb = $('#stagingTable tbody');
+  const low = cachedProducts.filter(isLow);
+  tb.innerHTML = low.length ? low.map(p => `
+    <tr><td>${escapeHtml(p.sku || '—')}</td><td><strong>${escapeHtml(p.name)}</strong></td>
+    <td>${escapeHtml(p.category || '—')}</td><td class="num">${fmtNum(p.stock)}</td><td class="num">${fmtNum(p.reorder_level)}</td>
+    <td><span class="pill pill-low">Needs staging</span></td>
+    <td class="num"><button class="btn btn-ghost" type="button" data-stage-in="${escapeHtml(p.id)}">Stock in</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty-cell">Nothing to stage — all materials are above reorder level. ✔</td></tr>';
+}
+$('#stagingTable').addEventListener('click', e => {
+  const b = e.target.closest('[data-stage-in]'); if (!b) return;
+  const p = cachedProducts.find(x => x.id === b.dataset.stageIn);
+  if (p) openStockDialog(p, 'in');
+});
+$('#btnRefreshStaging').addEventListener('click', async () => { await loadProducts(); renderStaging(); toast('Staging board refreshed.'); });
+
+function renderProduction() {
+  const tb = $('#prodTable tbody');
+  tb.innerHTML = cachedProducts.length ? cachedProducts.map(p => `
+    <tr><td>${escapeHtml(p.sku || '—')}</td><td><strong>${escapeHtml(p.name)}</strong></td>
+    <td class="num">${fmtNum(p.stock)}</td><td class="num">${fmtMoney(p.avg_cost)}</td>
+    <td><span class="pill ${isLow(p) ? 'pill-low' : 'pill-ok'}">${isLow(p) ? 'Low stock' : 'Available'}</span></td>
+    <td class="num"><button class="btn btn-ghost" type="button" data-prod-in="${escapeHtml(p.id)}">Stock in</button>
+    <button class="btn btn-ghost" type="button" data-prod-adj="${escapeHtml(p.id)}">Issue / adjust</button></td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty-cell">No materials in catalog.</td></tr>';
+  $('#prodCount').textContent = `${cachedProducts.length} material(s)`;
+}
+$('#prodTable').addEventListener('click', e => {
+  const inBtn = e.target.closest('[data-prod-in]'), adjBtn = e.target.closest('[data-prod-adj]');
+  const id = inBtn?.dataset.prodIn || adjBtn?.dataset.prodAdj; if (!id) return;
+  const p = cachedProducts.find(x => x.id === id);
+  if (p) openStockDialog(p, inBtn ? 'in' : 'adjust');
+});
+$('#btnRefreshProd').addEventListener('click', async () => { await loadProducts(); renderProduction(); toast('Production bay refreshed.'); });
+
+function renderQc() {
+  const tb = $('#qcTable tbody');
+  const outs = cachedLedger.filter(l => String(l.type || l.movement_type || '').startsWith('STOCK_OUT'));
+  let checks = {};
+  try { checks = JSON.parse(localStorage.getItem('ims-qc') || '{}'); } catch {}
+  tb.innerHTML = outs.length ? outs.map((l, i) => {
+    const key = String(l.ref || l.reference_id || (l.product || '') + i);
+    const change = l.change ?? l.quantity_change ?? 0;
+    return `<tr><td><input class="qc-check" type="checkbox" data-qc="${escapeHtml(key)}" ${checks[key] ? 'checked' : ''} aria-label="QC checked for ${escapeHtml(l.product || 'item')}"></td>
+    <td>${escapeHtml(l.product || l.sku || '—')}</td><td class="num qty-neg">${fmtNum(change)}</td>
+    <td>${escapeHtml(titleCase(l.type || l.movement_type || ''))}</td><td>${escapeHtml(String(l.ref || l.reference_id || '—'))}</td></tr>`;
+  }).join('')
+    : '<tr><td colspan="5" class="empty-cell">No stock-out movements yet — sales and issues will appear here for QC sign-off.</td></tr>';
+}
+$('#qcTable').addEventListener('change', e => {
+  const cb = e.target.closest('[data-qc]'); if (!cb) return;
+  let checks = {};
+  try { checks = JSON.parse(localStorage.getItem('ims-qc') || '{}'); } catch {}
+  if (cb.checked) checks[cb.dataset.qc] = true; else delete checks[cb.dataset.qc];
+  localStorage.setItem('ims-qc', JSON.stringify(checks));
+  toast(cb.checked ? 'QC signed off (saved in this browser).' : 'QC sign-off removed.');
+});
+$('#btnRefreshQc').addEventListener('click', async () => { await loadLedger(); renderQc(); toast('QC board refreshed.'); });
+
+/* ---------- Job costing (derived from catalog cost/price) ---------- */
+function renderJobCosting() {
+  const tb = $('#costTable tbody');
+  let totCost = 0, totRetail = 0;
+  tb.innerHTML = cachedProducts.length ? cachedProducts.map(p => {
+    const cost = Number(p.avg_cost || 0), price = Number(p.retail_price || 0), onHand = Number(p.stock || 0);
+    const margin = price - cost, pct = price > 0 ? (margin / price * 100) : 0;
+    totCost += cost * onHand; totRetail += price * onHand;
+    return `<tr><td>${escapeHtml(p.sku || '—')}</td><td><strong>${escapeHtml(p.name)}</strong></td>
+    <td class="num">${fmtMoney(cost)}</td><td class="num">${fmtMoney(price)}</td>
+    <td class="num ${margin < 0 ? 'qty-neg' : 'qty-pos'}">${fmtMoney(margin)}</td>
+    <td class="num">${pct.toFixed(1)}%</td><td class="num">${fmtNum(onHand)}</td>
+    <td class="num">${fmtMoney(margin * onHand)}</td></tr>`;
+  }).join('')
+    : '<tr><td colspan="8" class="empty-cell">No products in catalog.</td></tr>';
+  $('#costTotals').textContent = cachedProducts.length
+    ? `Stock at cost ${fmtMoney(totCost)} · at retail ${fmtMoney(totRetail)} · potential profit ${fmtMoney(totRetail - totCost)}`
+    : '—';
+}
+$('#btnRefreshCost').addEventListener('click', async () => { await loadProducts(); renderJobCosting(); toast('Job costing refreshed.'); });
+
+/* ---------- Payroll ----------
+   Verified in sandbox:
+   POST /api/payroll/employees {name, role?, base_salary} -> {id}
+   GET  /api/payroll/employees -> [{id,name,role,base_salary}]
+   POST /api/payroll/run {employee_id, period, gross, deductions, notes?} -> {id}
+   GET  /api/payroll/runs -> [{employee,period,gross,deductions,net,notes}]
+   deductions=0 is rejected by the backend (journal CHECK) — UI validates > 0. */
+let cachedEmployees = [];
+async function loadPayroll() {
+  try { cachedEmployees = await api('/api/payroll/employees'); } catch { cachedEmployees = []; }
+  const tb = $('#employeesTable tbody');
+  tb.innerHTML = cachedEmployees.length ? cachedEmployees.map(emp => `
+    <tr><td><strong>${escapeHtml(emp.name)}</strong></td><td>${escapeHtml(emp.role || '—')}</td>
+    <td class="num">${fmtMoney(emp.base_salary)}</td>
+    <td class="num"><button class="btn btn-primary" type="button" data-run-payroll="${escapeHtml(emp.id)}">Run payroll</button></td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty-cell">No employees yet — add your first employee.</td></tr>';
+  try {
+    const runs = await api('/api/payroll/runs?limit=30');
+    $('#runsTable tbody').innerHTML = runs.length ? runs.map(r => `
+      <tr><td>${escapeHtml(r.employee || '—')}</td><td>${escapeHtml(r.period || '—')}</td>
+      <td class="num">${fmtMoney(r.gross)}</td><td class="num">${fmtMoney(r.deductions)}</td>
+      <td class="num">${fmtMoney(r.net)}</td><td>${escapeHtml(r.notes || '—')}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty-cell">No payroll runs yet.</td></tr>';
+  } catch { $('#runsTable tbody').innerHTML = '<tr><td colspan="6" class="empty-cell">Could not load runs.</td></tr>'; }
+}
+$('#btnRefreshPayroll').addEventListener('click', loadPayroll);
+const employeeDialog = $('#employeeDialog'), payrollDialog = $('#payrollDialog');
+$('#btnAddEmployee').addEventListener('click', () => { employeeDialog.showModal(); $('#employeeError').textContent = ''; });
+$('#employeeCancel').addEventListener('click', () => employeeDialog.close());
+$('#employeeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await api('/api/payroll/employees', { method: 'POST', body: JSON.stringify({ name: f.get('name'), role: f.get('role') || 'STAFF', base_salary: Number(f.get('base_salary') || 0) }) });
+    employeeDialog.close(); e.target.reset(); await loadPayroll(); toast('Employee added.');
+  } catch (err) { $('#employeeError').textContent = 'Failed: ' + err.message; }
+});
+$('#employeesTable').addEventListener('click', e => {
+  const b = e.target.closest('[data-run-payroll]'); if (!b) return;
+  const emp = cachedEmployees.find(x => x.id === b.dataset.runPayroll); if (!emp) return;
+  $('#payrollEmployeeId').value = emp.id;
+  $('#payrollEmployeeName').textContent = `${emp.name} · base salary ${fmtMoney(emp.base_salary)}`;
+  $('#payrollForm').querySelector('[name="gross"]').value = emp.base_salary ?? 0;
+  $('#payrollForm').querySelector('[name="period"]').value = new Date().toISOString().slice(0, 7);
+  $('#payrollError').textContent = '';
+  payrollDialog.showModal();
+});
+$('#payrollCancel').addEventListener('click', () => payrollDialog.close());
+$('#payrollForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const deductions = Number(f.get('deductions') || 0);
+  if (!(deductions > 0)) { $('#payrollError').textContent = 'Deductions must be greater than 0 (the backend journal rejects a zero deductions line).'; return; }
+  try {
+    await api('/api/payroll/run', { method: 'POST', body: JSON.stringify({ employee_id: f.get('employee_id'), period: f.get('period'), gross: Number(f.get('gross') || 0), deductions, notes: f.get('notes') || undefined }) });
+    payrollDialog.close(); await loadPayroll(); toast('Payroll posted.');
+  } catch (err) { $('#payrollError').textContent = 'Failed: ' + err.message; }
+});
+
+/* ---------- Settings ----------
+   GET /api/settings -> {store_name, store_header, receipt_footer, currency_symbol, currency_position, ui_font_size}
+   POST /api/settings {key: value, ...} -> {saved:true} */
+async function loadSettings() {
+  try {
+    const s = await api('/api/settings');
+    const form = $('#settingsForm');
+    for (const [k, v] of Object.entries(s)) {
+      const field = form.elements[k]; if (field) field.value = v ?? '';
+    }
+  } catch { toast('Could not load settings (is the API running?).'); }
+}
+$('#btnRefreshSettings').addEventListener('click', loadSettings);
+$('#settingsForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {};
+  new FormData(e.target).forEach((v, k) => { body[k] = v; });
+  try {
+    await api('/api/settings', { method: 'POST', body: JSON.stringify(body) });
+    $('#settingsError').textContent = '';
+    toast('Settings saved.');
+  } catch (err) { $('#settingsError').textContent = 'Save failed: ' + err.message; }
 });
 
 /* ---------- Boot ---------- */

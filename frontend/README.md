@@ -26,7 +26,19 @@ When the frontend is served from port **5500** (or opened as a file), `app.js` c
 - **Reports**: *Generate Z-Report* (`GET /api/reports/z` → PDF in `data/reports/`),
   *Back up now* (`POST /api/backup` → DB copy in `data/backups/`), and the accounting journal
   (`GET /api/journal`).
-- Placeholder screens for Pattern Staging, Production Bay, Assembly & Fitment, Job Costing, Settings — wired in later increments
+- **Payroll**: employees (`GET/POST /api/payroll/employees`), run payroll (`POST /api/payroll/run`
+  `{employee_id, period, gross, deductions, notes?}` — deductions must be > 0, backend journal rejects 0),
+  run history (`GET /api/payroll/runs`).
+- **Settings**: store name/header, receipt footer, currency symbol/position, UI font size
+  (`GET/POST /api/settings`).
+- **Job Costing**: per-product margin table derived from live catalog avg-cost vs retail + stock on hand.
+- **Shop-floor boards** (Pattern Staging / Production Bay / Assembly & Fitment): the API has no
+  work-order/BOM endpoints, so these run on live stock/ledger data — staging = below-reorder materials
+  with Stock-in shortcuts; production = issue/adjust from stock; assembly = QC checklist over recent
+  stock-out movements (browser-local sign-off, labeled as such in the UI).
 
 ## API surface used
-`GET /api/health`, `GET/POST /api/products`, `DELETE /api/products/{id}`, `GET /api/ledger`, `POST /api/auth/login`, `POST /api/sales/checkout`, `POST /api/stock/in`, `POST /api/stock/adjust`, `GET /api/journal`, `GET /api/reports/z`, `POST /api/backup`
+`GET /api/health`, `GET/POST /api/products`, `DELETE /api/products/{id}`, `GET /api/ledger`, `POST /api/auth/login`, `POST /api/sales/checkout`, `POST /api/stock/in`, `POST /api/stock/adjust`, `GET /api/journal`, `GET /api/reports/z`, `POST /api/backup`, `GET/POST /api/payroll/employees`, `GET /api/payroll/runs`, `POST /api/payroll/run`, `GET/POST /api/settings`
+
+## QA
+`python tests/playwright_audit.py` (from repo root, both servers up) — screenshots to `tests/qa-screenshots/` (git-ignored).

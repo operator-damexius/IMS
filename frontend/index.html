@@ -30,6 +30,7 @@
       <div class="nav-group">Money</div>
       <button class="nav-item" data-view="jobcosting"><span class="nav-icon">₱</span> Job Costing</button>
       <button class="nav-item" data-view="pos"><span class="nav-icon">▣</span> POS / Checkout</button>
+      <button class="nav-item" data-view="payroll"><span class="nav-icon">👥</span> Payroll</button>
       <div class="nav-group">System</div>
       <button class="nav-item" data-view="reports"><span class="nav-icon">▥</span> Reports</button>
       <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings</button>
@@ -114,11 +115,75 @@
         </article>
       </section>
 
-      <!-- Placeholder views for BOOKLET modules (wired incrementally) -->
-      <section class="view" id="view-staging"></section>
-      <section class="view" id="view-production"></section>
-      <section class="view" id="view-assembly"></section>
-      <section class="view" id="view-jobcosting"></section>
+      <!-- Pattern Staging: operator board over live stock (no work-order API yet) -->
+      <section class="view" id="view-staging">
+        <article class="card">
+          <header class="card-head"><div><h2>Pattern Staging — materials to stage</h2>
+          <p class="card-sub">Live view: products at/below reorder level need staging before cutting. Work-order/BOM endpoints don't exist in the API yet, so this board runs on real stock data.</p></div>
+          <button class="btn btn-ghost" id="btnRefreshStaging" type="button">Refresh</button></header>
+          <div class="table-wrap"><table class="data-table" id="stagingTable">
+            <thead><tr><th>SKU</th><th>Material</th><th>Category</th><th class="num">Stock</th><th class="num">Reorder</th><th>Stage</th><th></th></tr></thead>
+            <tbody><tr><td colspan="7" class="empty-cell">Loading…</td></tr></tbody></table></div>
+        </article>
+      </section>
+
+      <!-- Production Bay: issue materials against stock (real adjust/in endpoints) -->
+      <section class="view" id="view-production">
+        <article class="card">
+          <header class="card-head"><div><h2>Production Bay — issue from stock</h2>
+          <p class="card-sub">Every pull is recorded: use Stock in / Adjust (loss) on a material. Booklet rule: no silent deductions.</p></div>
+          <button class="btn btn-ghost" id="btnRefreshProd" type="button">Refresh</button></header>
+          <div class="table-wrap"><table class="data-table" id="prodTable">
+            <thead><tr><th>SKU</th><th>Material</th><th class="num">On hand</th><th class="num">Unit cost</th><th>Status</th><th></th></tr></thead>
+            <tbody><tr><td colspan="6" class="empty-cell">Loading…</td></tr></tbody></table></div>
+          <footer class="table-foot"><span id="prodCount">—</span><span>Recent movements are on the Home screen</span></footer>
+        </article>
+      </section>
+
+      <!-- Assembly & Fitment: QC sign-off board over recent sales movements -->
+      <section class="view" id="view-assembly">
+        <article class="card">
+          <header class="card-head"><div><h2>Assembly &amp; Fitment — QC sign-off</h2>
+          <p class="card-sub">Recent stock-out (sale/production) movements. Tick checks per item — saved in this browser as a session checklist (no QC endpoint in the API yet).</p></div>
+          <button class="btn btn-ghost" id="btnRefreshQc" type="button">Refresh</button></header>
+          <div class="table-wrap"><table class="data-table" id="qcTable">
+            <thead><tr><th>Checked</th><th>Product</th><th class="num">Qty out</th><th>Type</th><th>Reference</th></tr></thead>
+            <tbody><tr><td colspan="5" class="empty-cell">Loading…</td></tr></tbody></table></div>
+        </article>
+      </section>
+
+      <!-- Job Costing: derived from live product cost/price data -->
+      <section class="view" id="view-jobcosting">
+        <article class="card">
+          <header class="card-head"><div><h2>Job Costing — estimated vs. actual margin</h2>
+          <p class="card-sub">Per-product margin from live catalog cost/price data (avg cost vs. retail). Actual consumption is in the stock ledger.</p></div>
+          <button class="btn btn-ghost" id="btnRefreshCost" type="button">Refresh</button></header>
+          <div class="table-wrap"><table class="data-table" id="costTable">
+            <thead><tr><th>SKU</th><th>Product</th><th class="num">Avg cost</th><th class="num">Retail</th><th class="num">Margin</th><th class="num">Margin %</th><th class="num">On hand</th><th class="num">Est. profit on hand</th></tr></thead>
+            <tbody><tr><td colspan="8" class="empty-cell">Loading…</td></tr></tbody></table></div>
+          <footer class="table-foot"><span id="costTotals">—</span></footer>
+        </article>
+      </section>
+
+      <!-- Payroll -->
+      <section class="view" id="view-payroll">
+        <article class="card">
+          <header class="card-head"><div><h2>Employees</h2><p class="card-sub">From <code>GET /api/payroll/employees</code></p></div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost" id="btnRefreshPayroll" type="button">Refresh</button>
+              <button class="btn btn-primary" id="btnAddEmployee" type="button">+ Add employee</button>
+            </div></header>
+          <div class="table-wrap"><table class="data-table" id="employeesTable">
+            <thead><tr><th>Name</th><th>Role</th><th class="num">Base salary</th><th></th></tr></thead>
+            <tbody><tr><td colspan="4" class="empty-cell">Loading…</td></tr></tbody></table></div>
+        </article>
+        <article class="card">
+          <header class="card-head"><div><h2>Payroll runs</h2><p class="card-sub">Posted runs also create journal entries (Salaries Expense / Salaries Payable)</p></div></header>
+          <div class="table-wrap"><table class="data-table" id="runsTable">
+            <thead><tr><th>Employee</th><th>Period</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net</th><th>Notes</th></tr></thead>
+            <tbody><tr><td colspan="6" class="empty-cell">Loading…</td></tr></tbody></table></div>
+        </article>
+      </section>
       <!-- POS / checkout view -->
       <section class="view" id="view-pos">
         <div class="pos-layout">
@@ -181,7 +246,27 @@
           </div>
         </article>
       </section>
-      <section class="view" id="view-settings"></section>
+      <!-- Settings -->
+      <section class="view" id="view-settings">
+        <article class="card" style="max-width:640px">
+          <header class="card-head"><div><h2>Store settings</h2><p class="card-sub">Saved to the backend (<code>POST /api/settings</code>) — used on receipts &amp; reports</p></div>
+          <button class="btn btn-ghost" id="btnRefreshSettings" type="button">Reload</button></header>
+          <form id="settingsForm" class="settings-form">
+            <label>Store name<input name="store_name"></label>
+            <label>Store header<input name="store_header"></label>
+            <label>Receipt footer<input name="receipt_footer"></label>
+            <div class="form-row">
+              <label>Currency symbol<input name="currency_symbol"></label>
+              <label>Currency position
+                <select name="currency_position"><option value="before">Before amount</option><option value="after">After amount</option></select>
+              </label>
+            </div>
+            <label>UI font size<input name="ui_font_size" type="number" min="10" max="18"></label>
+            <p class="form-error" id="settingsError" role="alert"></p>
+            <div><button class="btn btn-primary" type="submit">Save settings</button></div>
+          </form>
+        </article>
+      </section>
     </main>
   </div>
 </div>
@@ -234,6 +319,40 @@
     <div class="dialog-actions">
       <button class="btn btn-ghost" type="button" id="stockCancel">Cancel</button>
       <button class="btn btn-primary" type="submit" id="stockSubmit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Add employee dialog (POST /api/payroll/employees) -->
+<dialog id="employeeDialog" class="dialog">
+  <form id="employeeForm">
+    <h2>Add employee</h2>
+    <label>Name<input name="name" required></label>
+    <label>Role<input name="role" value="STAFF"></label>
+    <label>Base salary (₱)<input name="base_salary" type="number" step="0.01" min="0" value="0"></label>
+    <p class="form-error" id="employeeError" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="employeeCancel">Cancel</button>
+      <button class="btn btn-primary" type="submit">Add employee</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Run payroll dialog (POST /api/payroll/run) -->
+<dialog id="payrollDialog" class="dialog">
+  <form id="payrollForm">
+    <h2>Run payroll</h2>
+    <p class="card-sub" id="payrollEmployeeName"></p>
+    <input type="hidden" name="employee_id" id="payrollEmployeeId">
+    <label>Period (YYYY-MM)<input name="period" required pattern="\d{4}-\d{2}" placeholder="2026-12"></label>
+    <label>Gross pay (₱)<input name="gross" type="number" step="0.01" min="0" required></label>
+    <label>Deductions (₱)<input name="deductions" type="number" step="0.01" min="0" value="0"></label>
+    <p class="card-sub">Note: deductions must be greater than 0 — the backend journal rejects a zero deductions line.</p>
+    <label>Notes<input name="notes" value="API payroll"></label>
+    <p class="form-error" id="payrollError" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="payrollCancel">Cancel</button>
+      <button class="btn btn-primary" type="submit">Post payroll</button>
     </div>
   </form>
 </dialog>

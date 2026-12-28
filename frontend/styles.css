@@ -147,6 +147,14 @@ body {
 .toast.is-show { opacity: 1; }
 code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
 
+/* ---------- Settings form ---------- */
+.settings-form { display: grid; gap: 12px; }
+.settings-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.settings-form input, .settings-form select {
+  border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; font-weight: 400; color: var(--text); background: var(--surface);
+}
+.qc-check { width: 17px; height: 17px; accent-color: var(--brand); cursor: pointer; }
+
 /* ---------- POS ---------- */
 .pos-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
