@@ -179,6 +179,24 @@ code { background: var(--surface-alt); border: 1px solid var(--border); border-r
 .btn-block { width: 100%; padding: 11px; font-size: 14px; }
 #lastReceipt { margin-top: 10px; color: var(--emerald); font-weight: 600; }
 
+/* ---------- Professional refinement ---------- */
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h2, .brand-name, .kpi-value { letter-spacing: -0.011em; }
+.kpi-value, .data-table td.num { font-variant-numeric: tabular-nums; }
+.card { box-shadow: 0 1px 2px rgba(15, 23, 42, .045), 0 1px 3px rgba(15, 23, 42, .03); }
+.btn-primary { box-shadow: 0 1px 2px rgba(37, 99, 235, .28); }
+.btn-primary:active { box-shadow: none; transform: translateY(1px); }
+.nav-item { transition: background-color .15s ease, color .15s ease; }
+.nav-icon svg { width: 18px; height: 18px; display: block; }
+.icon-btn { display: grid; place-items: center; color: var(--text-secondary); }
+.icon-btn svg { width: 17px; height: 17px; }
+.icon-btn:hover { color: var(--amber); border-color: var(--amber); }
+.dialog { box-shadow: 0 20px 45px rgba(15, 23, 42, .22); }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 6px; border: 2px solid var(--surface-alt); }
+*::-webkit-scrollbar-track { background: transparent; }
+.global-search svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
 /* ---------- Accessibility & loading polish ---------- */
 /* Small supporting text meets WCAG AA (4.5:1) — Slate 400 (#94A3B8) does not */
 .brand-sub, .nav-group, .breadcrumb, .kpi-sub, .table-foot, .empty-cell,
