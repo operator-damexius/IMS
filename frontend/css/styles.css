@@ -160,6 +160,7 @@ code { background: var(--surface-alt); border: 1px solid var(--border); border-r
   background: var(--amber-tint); border-bottom: 1px solid #FDE68A; color: #92400E;
   padding: 10px 20px; font-size: 13px;
 }
+.offline-banner[hidden] { display: none; } /* display:flex above would otherwise override the hidden attribute */
 .offline-banner code { background: #FEF3C7; border-color: #FDE68A; }
 .field-error { color: var(--crimson); font-size: 12.5px; min-height: 16px; margin: -6px 0 0; }
 /* space is always reserved so showing an error never shifts the buttons (layout stability) */
