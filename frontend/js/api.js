@@ -1,0 +1,26 @@
+/* I.M.S. frontend — core: API client, formatting, shared state.
+   The Java backend (IMS.exe --api) owns the database; this UI is only screens. */
+'use strict';
+const API = (location.port === '5500' || location.protocol === 'file:')
+  ? 'http://localhost:8080' : ''; // same-origin when served by the API/backend, else dev fallback
+
+const $ = (s, r = document) => r.querySelector(s);
+const titleCase = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const fmtMoney = n => '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtNum = n => Number(n || 0).toLocaleString('en-PH', { maximumFractionDigits: 2 });
+
+let cachedProducts = [];
+let cachedLedger = [];
+let currentUser = null;
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!res.ok) throw new Error((await res.text().catch(() => '')) || res.statusText);
+  const text = await res.text();
+  return text ? JSON.parse(text) : {};
+}
+
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('is-show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('is-show'), 3500);
+}

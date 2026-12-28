@@ -18,7 +18,7 @@ POS / ERP desktop application (Java 17, Swing + FlatLaf, SQLite).
 - `LICENSE` — Apache License 2.0 (repo/source components and bundled open-source libraries)
 - `EULA.md` — End-User License Agreement for the I.M.S. desktop app **and** web front-end (license-key software)
 - `PRIVACY.md` — Privacy Policy (local-first: data stays on your machine; no cloud, analytics, or trackers)
-- In-app copies: Settings → Legal (web front-end), served from `frontend/legal/`
+- In-app copies: Settings → Legal (web front-end), served from `frontend/assets/legal/`
 
 ## Notes
 - No source code in this repo yet — only the built jars (September 2026 build).

@@ -40,6 +40,30 @@ When the frontend is served from port **5500** (or opened as a file), `app.js` c
 ## API surface used
 `GET /api/health`, `GET/POST /api/products`, `DELETE /api/products/{id}`, `GET /api/ledger`, `POST /api/auth/login`, `POST /api/sales/checkout`, `POST /api/stock/in`, `POST /api/stock/adjust`, `GET /api/journal`, `GET /api/reports/z`, `POST /api/backup`, `GET/POST /api/payroll/employees`, `GET /api/payroll/runs`, `POST /api/payroll/run`, `GET/POST /api/settings`
 
+## Project structure
+```
+frontend/
+  index.html            app shell (sidebar, topbar, views, dialogs)
+  css/styles.css        design tokens (BOOKLET §3) + components
+  js/
+    api.js              API client, formatting, shared state, toast
+    app.js              shell: hash routing, health/offline, login & product dialogs, boot
+    catalog.js          inventory (products)
+    dashboard.js        KPIs + ledger table
+    charts.js           amCharts: value-on-hand bars + throughput trend
+    pos.js              POS / checkout cart
+    stock.js            stock-in / adjust dialogs
+    reports.js          Z-report, backup, journal
+    boards.js           staging / production / QC boards + job costing
+    payroll.js          employees & payroll runs
+    settings.js         store settings + legal viewer
+  assets/
+    logo.png / logo.ico official I.M.S. logo (sidebar, favicon, shortcut)
+    legal/              eula.txt, privacy.txt (served to the in-app Legal viewer)
+  vendor/               amCharts 5 (vendored, offline)
+```
+Views are deep-linkable: `#/dashboard`, `#/inventory`, `#/pos`, `#/payroll`, `#/settings`, …
+
 ## Charts
 Dashboard chart uses **amCharts 5**, vendored locally in `vendor/` (`amcharts5-index.js` + `amcharts5-xy.js`,
 v5.26.0, works offline). Note: unlicensed amCharts shows a small "Created using amCharts 5" watermark;
