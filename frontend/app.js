@@ -140,46 +140,72 @@ function renderDashboard() {
   drawChart();
 }
 
+/* amCharts 5 (vendored locally in vendor/, works offline — see
+   https://live.amcharts.com/ ). Single honest series: retail value on hand
+   per product. Amber when at/below reorder level, industrial blue otherwise. */
+let imsChartRoot = null;
 function drawChart() {
-  /* Single honest series: retail value on hand per product (one scale).
-     Amber when the product is at/below its reorder level. */
-  const cv = $('#mainChart'); if (!cv) return;
-  const dpr = window.devicePixelRatio || 1;
-  const cssW = cv.clientWidth || 900, cssH = 220;
-  cv.width = cssW * dpr; cv.height = cssH * dpr;
-  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-  const W = cssW, H = cssH, padL = 58, padB = 30, padT = 22;
-  ctx.clearRect(0, 0, W, H);
-  ctx.font = '11px Segoe UI, sans-serif';
-  if (!cachedProducts.length) {
-    ctx.fillStyle = '#64748B'; ctx.font = '13px Segoe UI, sans-serif';
-    ctx.fillText('No products yet — add one from Inventory to see value on hand.', padL, H / 2);
-    return;
+  const el = $('#mainChart'); if (!el || !window.am5 || !window.am5xy) return;
+  if (imsChartRoot) { imsChartRoot.dispose(); imsChartRoot = null; }
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const root = am5.Root.new(el);
+  imsChartRoot = root;
+  root.setThemes([]); // booklet locks the light theme; no amCharts theme override
+
+  const chart = root.container.children.push(am5xy.XYChart.new(root, {
+    panX: false, panY: false, wheelX: 'none', wheelY: 'none', layout: root.verticalLayout,
+  }));
+
+  const xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(root, {
+    categoryField: 'category',
+    renderer: am5xy.AxisRendererX.new(root, { minGridDistance: 24, cellStartLocation: 0.2, cellEndLocation: 0.8 }),
+    tooltip: am5.Tooltip.new(root, {}),
+  }));
+  xAxis.get('renderer').labels.template.setAll({ fill: am5.color(0x475569), fontSize: 11 });
+  xAxis.get('renderer').grid.template.set('strokeOpacity', 0);
+
+  const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
+    renderer: am5xy.AxisRendererY.new(root, {}),
+    numberFormatter: am5.NumberFormatter.new(root, { numberFormat: "'₱'#,###", numericFields: ['value'] }),
+  }));
+  yAxis.set('min', 0); // never zoom the axis: values must start at zero
+  yAxis.get('renderer').grid.template.setAll({ stroke: am5.color(0xE2E8F0), strokeOpacity: 1 });
+  yAxis.get('renderer').labels.template.setAll({ fill: am5.color(0x64748B), fontSize: 11 });
+
+  const series = chart.series.push(am5xy.ColumnSeries.new(root, {
+    name: 'Retail value on hand', xAxis, yAxis, valueYField: 'value', categoryXField: 'category', clustered: false,
+    tooltip: am5.Tooltip.new(root, {
+      labelText: '[bold {categoryX}]\nValue: ₱{valueY}\nStock: {stock} × ₱{price}\n{status}',
+      paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12,
+    }),
+  }));
+  series.columns.template.setAll({ width: am5.percent(58), maxWidth: 90, strokeOpacity: 0, cornerRadiusTR: 6, cornerRadiusTL: 6 });
+  series.columns.template.adapters.add('fill', (fill, target) =>
+    target.dataItem?.dataContext?.low ? am5.color(0xD97706) : am5.color(0x2563EB));
+  series.columns.template.adapters.add('stroke', (stroke, target) =>
+    target.dataItem?.dataContext?.low ? am5.color(0xD97706) : am5.color(0x2563EB));
+  series.set('cursorOverStyle', 'pointer');
+
+  const data = cachedProducts.map(p => ({
+    category: p.name || p.sku || '—',
+    value: Number(p.stock || 0) * Number(p.retail_price || 0),
+    stock: fmtNum(p.stock), price: fmtNum(p.retail_price),
+    status: isLow(p) ? `Low stock (reorder at ${fmtNum(p.reorder_level)})` : 'In stock',
+    low: isLow(p),
+  }));
+  xAxis.data.setAll(data);
+  series.data.setAll(data);
+
+  if (!data.length) {
+    chart.children.push(am5.Label.new(root, {
+      text: 'No products yet — add one from Inventory to see value on hand.',
+      fill: am5.color(0x64748B), fontSize: 13, x: am5.percent(50), centerX: am5.percent(50), y: 20,
+    }));
   }
-  const values = cachedProducts.map(p => Number(p.stock || 0) * Number(p.retail_price || 0));
-  const maxV = Math.max(...values, 1);
-  ctx.fillStyle = '#64748B'; ctx.strokeStyle = '#E2E8F0';
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (H - padT - padB) * i / 4;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - 10, y); ctx.stroke();
-    ctx.fillText('₱' + Math.round(maxV * (1 - i / 4)).toLocaleString('en-PH'), 6, y + 3);
-  }
-  // Cap slot width so a single product doesn't stretch a giant bar across the card
-  const availW = W - padL - 70;
-  const slot = Math.min(availW / Math.max(cachedProducts.length, 1), 170);
-  const startX = padL + (availW - slot * cachedProducts.length) / 2;
-  ctx.font = '11px Segoe UI, sans-serif';
-  cachedProducts.forEach((p, i) => {
-    const x = startX + i * slot + slot * 0.2, bw = slot * 0.6;
-    const hv = (H - padT - padB) * values[i] / maxV;
-    ctx.fillStyle = isLow(p) ? '#D97706' : '#2563EB';
-    if (hv > 2) ctx.fillRect(x, H - padB - hv, bw, hv);
-    ctx.fillStyle = '#0F172A'; ctx.font = 'bold 11px Segoe UI, sans-serif';
-    ctx.fillText('₱' + fmtNum(values[i]), Math.max(padL, x + bw / 2 - 16), H - padB - hv - 5);
-    ctx.fillStyle = '#475569'; ctx.font = '11px Segoe UI, sans-serif';
-    const label = (p.name || p.sku || '').slice(0, Math.max(4, Math.floor(slot / 7)));
-    ctx.fillText(label, x, H - 9);
-  });
+  chart.set('cursor', am5xy.XYCursor.new(root, {}));
+  if (!reducedMotion) series.appear(700, 80);
+  chart.appear(300, 50);
 }
 
 /* ---------- Ledger ---------- */

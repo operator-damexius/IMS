@@ -74,7 +74,7 @@
             <div><h2>Retail value on hand, per product</h2><p class="card-sub">Stock × retail price, from live inventory. Amber = at/below reorder level.</p></div>
             <span class="legend"><span class="swatch sw-blue"></span>In stock<span class="swatch sw-amber"></span>Low stock</span>
           </header>
-          <canvas id="mainChart" height="220" aria-label="Inventory chart"></canvas>
+          <div id="mainChart" role="img" aria-label="Bar chart of retail value on hand per product"></div>
         </article>
 
         <article class="card table-card">
@@ -358,6 +358,8 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/amcharts5-index.js"></script>
+<script src="vendor/amcharts5-xy.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

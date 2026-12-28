@@ -40,5 +40,10 @@ When the frontend is served from port **5500** (or opened as a file), `app.js` c
 ## API surface used
 `GET /api/health`, `GET/POST /api/products`, `DELETE /api/products/{id}`, `GET /api/ledger`, `POST /api/auth/login`, `POST /api/sales/checkout`, `POST /api/stock/in`, `POST /api/stock/adjust`, `GET /api/journal`, `GET /api/reports/z`, `POST /api/backup`, `GET/POST /api/payroll/employees`, `GET /api/payroll/runs`, `POST /api/payroll/run`, `GET/POST /api/settings`
 
+## Charts
+Dashboard chart uses **amCharts 5**, vendored locally in `vendor/` (`amcharts5-index.js` + `amcharts5-xy.js`,
+v5.26.0, works offline). Note: unlicensed amCharts shows a small "Created using amCharts 5" watermark;
+a license key (`root.setThemes` + `am5core.addLicense("AM5...")`) removes it — commercial use needs a license from amcharts.com.
+
 ## QA
 `python tests/playwright_audit.py` (from repo root, both servers up) — screenshots to `tests/qa-screenshots/` (git-ignored).
