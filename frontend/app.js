@@ -33,7 +33,11 @@ const VIEW_TITLES = {
 };
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-visible', v.id === 'view-' + name));
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('is-active', b.dataset.view === name));
+  document.querySelectorAll('.nav-item').forEach(b => {
+    const active = b.dataset.view === name;
+    b.classList.toggle('is-active', active);
+    if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   $('#crumbView').textContent = VIEW_TITLES[name] || name;
   const hint = $('#view-' + name);
   if (false && hint && !hint.dataset.filled) { // all views are real now; kept as a safety net
@@ -99,7 +103,9 @@ function renderProducts() {
         <button class="btn-danger-ghost" data-del="${escapeHtml(p.id)}" type="button">Delete</button>
       </td>
     </tr>`).join('')
-    : '<tr><td colspan="9" class="empty-cell">No products match. Add one with “+ New Product”, or check the API is running.</td></tr>';
+    : cachedProducts.length
+      ? '<tr><td colspan="9" class="empty-cell">No products match your filters.</td></tr>'
+      : `<tr><td colspan="9" class="empty-cell">No products yet. <button class="btn btn-primary" type="button" id="emptyAddProduct">+ Add your first product</button></td></tr>`;
   $('#invCount').textContent = `${rows.length} of ${cachedProducts.length} products`;
   updateAlerts();
 }
@@ -135,17 +141,24 @@ function renderDashboard() {
 }
 
 function drawChart() {
-  const cv = $('#mainChart'); if (!cv || !cachedProducts.length) return;
+  /* Single honest series: retail value on hand per product (one scale).
+     Amber when the product is at/below its reorder level. */
+  const cv = $('#mainChart'); if (!cv) return;
   const dpr = window.devicePixelRatio || 1;
   const cssW = cv.clientWidth || 900, cssH = 220;
   cv.width = cssW * dpr; cv.height = cssH * dpr;
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-  const W = cssW, H = cssH, padL = 54, padB = 28, padT = 14;
-  const values = cachedProducts.map(p => Number(p.stock || 0) * Number(p.retail_price || 0));
-  const units = cachedProducts.map(p => Number(p.stock || 0));
-  const maxV = Math.max(...values, 1), maxU = Math.max(...units, 1);
+  const W = cssW, H = cssH, padL = 58, padB = 30, padT = 22;
   ctx.clearRect(0, 0, W, H);
-  ctx.font = '11px Segoe UI, sans-serif'; ctx.fillStyle = '#94A3B8'; ctx.strokeStyle = '#E2E8F0';
+  ctx.font = '11px Segoe UI, sans-serif';
+  if (!cachedProducts.length) {
+    ctx.fillStyle = '#64748B'; ctx.font = '13px Segoe UI, sans-serif';
+    ctx.fillText('No products yet — add one from Inventory to see value on hand.', padL, H / 2);
+    return;
+  }
+  const values = cachedProducts.map(p => Number(p.stock || 0) * Number(p.retail_price || 0));
+  const maxV = Math.max(...values, 1);
+  ctx.fillStyle = '#64748B'; ctx.strokeStyle = '#E2E8F0';
   for (let i = 0; i <= 4; i++) {
     const y = padT + (H - padT - padB) * i / 4;
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - 10, y); ctx.stroke();
@@ -153,17 +166,19 @@ function drawChart() {
   }
   // Cap slot width so a single product doesn't stretch a giant bar across the card
   const availW = W - padL - 70;
-  const slot = Math.min(availW / Math.max(cachedProducts.length, 1), 150);
+  const slot = Math.min(availW / Math.max(cachedProducts.length, 1), 170);
   const startX = padL + (availW - slot * cachedProducts.length) / 2;
+  ctx.font = '11px Segoe UI, sans-serif';
   cachedProducts.forEach((p, i) => {
-    const x = startX + i * slot + slot * 0.18, bw = slot * 0.64;
+    const x = startX + i * slot + slot * 0.2, bw = slot * 0.6;
     const hv = (H - padT - padB) * values[i] / maxV;
-    const hu = (H - padT - padB) * units[i] / maxU;
-    ctx.fillStyle = '#2563EB'; ctx.fillRect(x, H - padB - hv, bw * 0.55, hv);
-    ctx.fillStyle = '#D97706'; ctx.fillRect(x + bw * 0.55, H - padB - hu, bw * 0.45, hu);
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = isLow(p) ? '#D97706' : '#2563EB';
+    if (hv > 2) ctx.fillRect(x, H - padB - hv, bw, hv);
+    ctx.fillStyle = '#0F172A'; ctx.font = 'bold 11px Segoe UI, sans-serif';
+    ctx.fillText('₱' + fmtNum(values[i]), Math.max(padL, x + bw / 2 - 16), H - padB - hv - 5);
+    ctx.fillStyle = '#475569'; ctx.font = '11px Segoe UI, sans-serif';
     const label = (p.name || p.sku || '').slice(0, Math.max(4, Math.floor(slot / 7)));
-    ctx.fillText(label, x, H - 8);
+    ctx.fillText(label, x, H - 9);
   });
 }
 
@@ -542,7 +557,16 @@ $('#settingsForm').addEventListener('submit', async e => {
 });
 
 /* ---------- Boot ---------- */
+function skeletonRows(cols, n = 3) {
+  return Array.from({ length: n }, () => `<tr>${'<td><span class="skel"></span></td>'.repeat(cols)}</tr>`).join('');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#emptyAddProduct')) $('#btnNewProduct').click();
+});
 (async function init() {
+  // Show layout-shaped skeletons immediately (never a blank screen)
+  $('#productsTable tbody').innerHTML = skeletonRows(9);
+  $('#ledgerTable tbody').innerHTML = skeletonRows(5);
   const online = await checkHealth();
   if (online) { await loadProducts(); await loadLedger(); }
   renderProducts(); renderDashboard();

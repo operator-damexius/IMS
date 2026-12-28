@@ -5,7 +5,8 @@
   --border: #E2E8F0;             /* Slate 200 */
   --text: #0F172A;               /* Slate 900 */
   --text-secondary: #475569;     /* Slate 600 */
-  --text-muted: #94A3B8;         /* Slate 400 */
+  --text-muted: #94A3B8;         /* Slate 400 — placeholders/disabled only (fails AA for body text) */
+  --text-muted-aa: #64748B;      /* Slate 500 — small supporting text, WCAG AA on white */
   --brand: #2563EB;              /* Industrial blue */
   --brand-hover: #1D4ED8;
   --brand-tint: #EFF6FF;         /* Blue 50 */
@@ -177,6 +178,25 @@ code { background: var(--surface-alt); border: 1px solid var(--border); border-r
 .total-rows .grand { color: var(--text); font-weight: 700; font-size: 17px; border-top: 1px solid var(--border); padding-top: 8px; }
 .btn-block { width: 100%; padding: 11px; font-size: 14px; }
 #lastReceipt { margin-top: 10px; color: var(--emerald); font-weight: 600; }
+
+/* ---------- Accessibility & loading polish ---------- */
+/* Small supporting text meets WCAG AA (4.5:1) — Slate 400 (#94A3B8) does not */
+.brand-sub, .nav-group, .breadcrumb, .kpi-sub, .table-foot, .empty-cell,
+.product-tile .p-sku, .api-state { color: var(--text-muted-aa); }
+/* Visible keyboard focus (WCAG 2.4.7) */
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+input:focus-visible, select:focus-visible { outline-offset: 0; }
+/* View entrance: subtle fade only when the user hasn't opted out of motion */
+.view.is-visible { animation: ims-fade .18s ease-out; }
+@keyframes ims-fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* Skeleton rows while API data loads (loading-states skill) */
+.skel { display: block; height: 13px; border-radius: 4px; background: linear-gradient(90deg, var(--border) 25%, var(--surface-alt) 50%, var(--border) 75%); background-size: 200% 100%; animation: ims-shimmer 1.2s infinite; }
+@keyframes ims-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .skel { animation: none; }
+  .view.is-visible { animation: none; }
+}
 
 @media (max-width: 1100px) { .pos-layout { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .global-search input { width: 130px; } }
