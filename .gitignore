@@ -1,0 +1,11 @@
+# Live business data - never commit (database, logs, receipts, reports, backups)
+data/
+
+# Temp build artifacts
+*.tmp.jar
+*.tmp2.jar
+
+# Bundled JRE runtimes (regenerable via jpackage) and Windows metadata
+IMS/runtime/
+IMS-Keygen/runtime/
+desktop.ini
