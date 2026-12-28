@@ -14,7 +14,7 @@ POS / ERP desktop application (Java 17, Swing + FlatLaf, SQLite).
 ## Notes
 - No source code in this repo yet — only the built jars (September 2026 build).
 - Original jar kept as `IMS/app/original-ims-erp-1.0.0.jar`.
-- Planned: new web frontend on top of the existing REST API (`--api` mode); Java backend/DB/printers unchanged.
+- New web frontend in `frontend/` (see `frontend/README.md`), built on the existing REST API (`--api` mode); Java backend/DB/printers unchanged. Design spec: `BOOKLET.md`.
 
 ## Git
 Every change is committed here so any state can be restored with `git checkout <commit>`.

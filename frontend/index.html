@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>I.M.S. — Industrial Manufacturing Suite</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%232563EB'/><text x='50' y='66' font-size='52' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>I</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- Left sidebar: 220px fixed, white (BOOKLET §3) -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">I</div>
+      <div>
+        <div class="brand-name">I.M.S.</div>
+        <div class="brand-sub" id="brandVersion">Industrial Manufacturing Suite</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="mainNav" aria-label="Primary">
+      <div class="nav-group">Overview</div>
+      <button class="nav-item is-active" data-view="dashboard"><span class="nav-icon">▦</span> Home</button>
+      <div class="nav-group">Shop floor</div>
+      <button class="nav-item" data-view="inventory"><span class="nav-icon">▤</span> Inventory</button>
+      <button class="nav-item" data-view="staging"><span class="nav-icon">⧉</span> Pattern Staging</button>
+      <button class="nav-item" data-view="production"><span class="nav-icon">⚙</span> Production Bay</button>
+      <button class="nav-item" data-view="assembly"><span class="nav-icon">✓</span> Assembly &amp; Fitment</button>
+      <div class="nav-group">Money</div>
+      <button class="nav-item" data-view="jobcosting"><span class="nav-icon">₱</span> Job Costing</button>
+      <button class="nav-item" data-view="pos"><span class="nav-icon">▣</span> POS / Checkout</button>
+      <div class="nav-group">System</div>
+      <button class="nav-item" data-view="reports"><span class="nav-icon">▥</span> Reports</button>
+      <button class="nav-item" data-view="settings"><span class="nav-item-icon-hide"></span>⚙ Settings</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="api-state" id="apiState"><span class="dot dot-warn"></span> API: connecting…</div>
+      <div class="operator" id="operatorBadge">
+        <span class="avatar" id="operatorAvatar">?</span>
+        <span id="operatorName">Not signed in</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="main">
+    <header class="topbar">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><span id="crumbRoot">I.M.S.</span><span class="crumb-sep">/</span><strong id="crumbView">Home</strong></nav>
+      <div class="topbar-actions">
+        <label class="global-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="globalSearch" type="search" placeholder="Search products, orders…  (Ctrl+K)" autocomplete="off">
+        </label>
+        <button class="btn btn-primary" id="btnNewProduct" type="button">+ New Product</button>
+        <button class="icon-btn" id="btnAlerts" type="button" title="Low-stock alerts" aria-label="Low-stock alerts">🔔<span class="badge-count" id="alertCount" hidden>0</span></button>
+      </div>
+    </header>
+
+    <main class="content" id="content">
+      <!-- Dashboard view -->
+      <section class="view is-visible" id="view-dashboard">
+        <div class="kpi-row">
+          <article class="card kpi"><div class="kpi-label">Products tracked</div><div class="kpi-value" id="kpiProducts">—</div><div class="kpi-sub">in catalog</div></article>
+          <article class="card kpi"><div class="kpi-label">Low stock</div><div class="kpi-value kpi-warn" id="kpiLowStock">—</div><div class="kpi-sub">at / below reorder</div></article>
+          <article class="card kpi"><div class="kpi-label">Stock value (retail)</div><div class="kpi-value" id="kpiStockValue">—</div><div class="kpi-sub">Σ stock × retail price</div></article>
+          <article class="card kpi"><div class="kpi-label">Ledger movements</div><div class="kpi-value" id="kpiLedger">—</div><div class="kpi-sub">recent entries</div></article>
+        </div>
+
+        <article class="card chart-card">
+          <header class="card-head">
+            <div><h2>Stock issued vs. value on hand</h2><p class="card-sub">From live inventory &amp; ledger data</p></div>
+            <span class="legend"><span class="swatch sw-blue"></span>Retail value<span class="swatch sw-amber"></span>Units on hand</span>
+          </header>
+          <canvas id="mainChart" height="220" aria-label="Inventory chart"></canvas>
+        </article>
+
+        <article class="card table-card">
+          <header class="card-head">
+            <div><h2>Recent stock movements</h2><p class="card-sub">Latest ledger entries from the API</p></div>
+            <button class="btn btn-ghost" type="button" data-goto="inventory">View inventory →</button>
+          </header>
+          <div class="table-wrap">
+            <table class="data-table" id="ledgerTable">
+              <thead><tr><th>Product</th><th class="num">Change</th><th>Type</th><th>Reference</th><th>Notes</th></tr></thead>
+              <tbody><tr><td colspan="5" class="empty-cell">Loading from API…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- Inventory view -->
+      <section class="view" id="view-inventory">
+        <article class="card chart-card">
+          <header class="card-head">
+            <div><h2>Inventory</h2><p class="card-sub">Material stock in meters, kilograms, and units — live from <code>GET /api/products</code></p></div>
+            <span class="legend"><span class="swatch sw-emerald"></span>In stock<span class="swatch sw-amber"></span>Low / reorder</span>
+          </header>
+          <div class="table-toolbar">
+            <label class="inline-label">Status
+              <select id="statusFilter"><option value="">All</option><option value="ok">In stock</option><option value="low">Low stock</option></select>
+            </label>
+            <label class="inline-label grow">Search <input id="invSearch" type="search" placeholder="Name, SKU, category…"></label>
+            <button class="btn btn-ghost" id="btnRefreshInv" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="productsTable">
+              <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th class="num">Stock</th><th class="num">Reorder</th><th class="num">Avg cost</th><th class="num">Retail</th><th>Status</th><th></th></tr></thead>
+              <tbody><tr><td colspan="9" class="empty-cell">Loading from API…</td></tr></tbody>
+            </table>
+          </div>
+          <footer class="table-foot"><span id="invCount">—</span><span>Start the backend with <code>IMS.bat --api</code> on port 8080</span></footer>
+        </article>
+      </section>
+
+      <!-- Placeholder views for BOOKLET modules (wired incrementally) -->
+      <section class="view" id="view-staging"></section>
+      <section class="view" id="view-production"></section>
+      <section class="view" id="view-assembly"></section>
+      <section class="view" id="view-jobcosting"></section>
+      <section class="view" id="view-pos"></section>
+      <section class="view" id="view-reports"></section>
+      <section class="view" id="view-settings"></section>
+    </main>
+  </div>
+</div>
+
+<!-- Sign-in dialog (POST /api/auth/login) -->
+<dialog id="loginDialog" class="dialog">
+  <form id="loginForm">
+    <h2>Sign in to I.M.S.</h2>
+    <label>Username<input name="username" required autocomplete="username"></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+    <p class="form-error" id="loginError" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="loginCancel">Cancel</button>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- New product dialog (POST /api/products) -->
+<dialog id="productDialog" class="dialog">
+  <form id="productForm">
+    <h2>New product</h2>
+    <label>Name<input name="name" required></label>
+    <label>SKU<input name="sku"></label>
+    <label>Category<input name="category" value="General"></label>
+    <div class="form-row">
+      <label>Retail price<input name="retail_price" type="number" step="0.01" min="0" value="0"></label>
+      <label>Reorder level<input name="reorder_level" type="number" min="0" value="10"></label>
+    </div>
+    <p class="form-error" id="productError" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="productCancel">Cancel</button>
+      <button class="btn btn-primary" type="submit">Save product</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
