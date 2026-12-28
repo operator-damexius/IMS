@@ -143,11 +143,14 @@ function drawChart() {
   for (let i = 0; i <= 4; i++) {
     const y = padT + (H - padT - padB) * i / 4;
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - 10, y); ctx.stroke();
-    ctx.fillText(fmtMoney(maxV * (1 - i / 4)).replace('.00', ''), 6, y + 3);
+    ctx.fillText('₱' + Math.round(maxV * (1 - i / 4)).toLocaleString('en-PH'), 6, y + 3);
   }
-  const slot = (W - padL - 70) / Math.max(cachedProducts.length, 1);
+  // Cap slot width so a single product doesn't stretch a giant bar across the card
+  const availW = W - padL - 70;
+  const slot = Math.min(availW / Math.max(cachedProducts.length, 1), 150);
+  const startX = padL + (availW - slot * cachedProducts.length) / 2;
   cachedProducts.forEach((p, i) => {
-    const x = padL + i * slot + slot * 0.18, bw = slot * 0.64;
+    const x = startX + i * slot + slot * 0.18, bw = slot * 0.64;
     const hv = (H - padT - padB) * values[i] / maxV;
     const hu = (H - padT - padB) * units[i] / maxU;
     ctx.fillStyle = '#2563EB'; ctx.fillRect(x, H - padB - hv, bw * 0.55, hv);
@@ -162,13 +165,17 @@ function drawChart() {
 async function loadLedger() {
   try { cachedLedger = await api('/api/ledger?limit=20'); } catch { cachedLedger = []; }
   const tb = $('#ledgerTable tbody');
-  const nameOf = id => (cachedProducts.find(p => p.id === id) || {}).name || String(id || '—').slice(0, 8);
-  tb.innerHTML = cachedLedger.length ? cachedLedger.map(l => `
-    <tr><td>${escapeHtml(nameOf(l.product_id))}</td>
-    <td class="num ${Number(l.quantity_change) < 0 ? 'qty-neg' : 'qty-pos'}">${fmtNum(l.quantity_change)}</td>
-    <td>${escapeHtml(titleCase(l.movement_type || '—'))}</td>
-    <td>${escapeHtml(String(l.reference_id || '—').slice(0, 12))}</td>
-    <td>${escapeHtml(l.notes || '—')}</td></tr>`).join('')
+  // GET /api/ledger returns {created_at, sku, product, change, unit_cost, type, ref, notes}
+  const nameOf = l => l.product || l.sku || (cachedProducts.find(p => p.id === l.product_id) || {}).name || '—';
+  tb.innerHTML = cachedLedger.length ? cachedLedger.map(l => {
+    const change = l.change ?? l.quantity_change ?? 0;
+    return `
+    <tr><td>${escapeHtml(nameOf(l))}</td>
+    <td class="num ${Number(change) < 0 ? 'qty-neg' : 'qty-pos'}">${fmtNum(change)}</td>
+    <td>${escapeHtml(titleCase(l.type || l.movement_type || '—'))}</td>
+    <td>${escapeHtml(String(l.ref || l.reference_id || '—').slice(0, 12))}</td>
+    <td>${escapeHtml(l.notes || '—')}</td></tr>`;
+  }).join('')
     : '<tr><td colspan="5" class="empty-cell">No ledger movements yet.</td></tr>';
 }
 

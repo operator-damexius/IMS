@@ -5,6 +5,9 @@ data/
 *.tmp.jar
 *.tmp2.jar
 
+# Playwright QA screenshots (regenerable)
+tests/qa-screenshots/
+
 # Bundled JRE runtimes (regenerable via jpackage) and Windows metadata
 IMS/runtime/
 IMS-Keygen/runtime/
