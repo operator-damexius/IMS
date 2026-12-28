@@ -21,6 +21,7 @@ function renderProducts() {
       <td class="num">${fmtMoney(p.avg_cost)}</td><td class="num">${fmtMoney(p.retail_price)}</td>
       <td><span class="pill ${isLow(p) ? 'pill-low' : 'pill-ok'}">${isLow(p) ? 'Low stock' : 'In stock'}</span></td>
       <td class="num">
+        <button class="btn btn-ghost" data-profile="${escapeHtml(p.id)}" type="button">Profile</button>
         <button class="btn btn-ghost" data-stockin="${escapeHtml(p.id)}" type="button">Stock in</button>
         <button class="btn btn-ghost" data-adjust="${escapeHtml(p.id)}" type="button">Adjust</button>
         <button class="btn-danger-ghost" data-del="${escapeHtml(p.id)}" type="button">Delete</button>

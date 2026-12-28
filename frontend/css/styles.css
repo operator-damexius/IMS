@@ -130,7 +130,7 @@ body {
 .qty-pos { color: var(--emerald); font-weight: 600; } .qty-neg { color: var(--crimson); font-weight: 600; }
 
 /* ---------- Dialogs / toast ---------- */
-.dialog { border: 1px solid var(--border); border-radius: 10px; padding: 0; width: 380px; max-width: calc(100vw - 32px); margin: auto; } /* centered: the * margin reset kills native dialog centering */
+.dialog { border: 1px solid var(--border); border-radius: 10px; padding: 0; width: 480px; max-width: calc(100vw - 32px); margin: auto; } /* centered: the * margin reset kills native dialog centering. 480px = comfortable form width */
 .dialog::backdrop { background: rgba(15, 23, 42, .45); }
 .dialog form { display: grid; gap: 12px; padding: 22px; }
 .dialog h2 { font-size: 17px; }
@@ -268,6 +268,24 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
 .dialog-actions { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 2px; }
 .dialog .btn { min-height: 36px; }
 .legal-head { padding: 20px 20px 0; }
+
+/* ---------- Product Profile ---------- */
+.profile-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+.profile-form { display: grid; gap: 12px; }
+.profile-form label, .detail-list dt { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.profile-form label { display: grid; gap: 5px; }
+.profile-form input {
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-height: 38px;
+  font: inherit; font-weight: 400; color: var(--text); background: var(--surface);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.profile-form input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-tint); }
+.profile-form input:disabled { background: var(--surface-alt); color: var(--text-secondary); }
+.detail-list { display: grid; gap: 0; margin: 0; }
+.detail-list > div { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.detail-list > div:last-child { border-bottom: 0; }
+.detail-list dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .profile-layout { grid-template-columns: 1fr; } }
 
 @media (max-width: 1100px) { .pos-layout { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .global-search input { width: 130px; } }

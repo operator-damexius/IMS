@@ -2,7 +2,7 @@
 /* ---------- View switching ---------- */
 const VIEW_TITLES = {
   dashboard: 'Home', inventory: 'Inventory', staging: 'Pattern Staging',
-  production: 'Production Bay', assembly: 'Assembly & Fitment',
+  production: 'Production Bay', assembly: 'Assembly & Fitment', profile: 'Product Profile',
   jobcosting: 'Job Costing', pos: 'POS / Checkout', payroll: 'Payroll', reports: 'Reports', settings: 'Settings',
 };
 function showView(name, push = true) {
@@ -31,6 +31,7 @@ function showView(name, push = true) {
   if (name === 'production') renderProduction();
   if (name === 'assembly') renderQc();
   if (name === 'jobcosting') renderJobCosting();
+  if (name === 'profile') renderProfileView();
   if (name === 'payroll') loadPayroll();
   if (name === 'settings') loadSettings();
 }
@@ -73,7 +74,7 @@ function setBusy(btn, busy, busyLabel = 'Saving…') {
 }
 
 /* ---------- Dialogs: login + new product ---------- */
-const loginDialog = $('#loginDialog'), productDialog = $('#productDialog');
+const loginDialog = $('#loginDialog');
 $('#operatorBadge').addEventListener('click', () => { loginDialog.showModal(); $('#loginError').textContent = ''; });
 $('#loginCancel').addEventListener('click', () => loginDialog.close());
 $('#loginForm').addEventListener('submit', async e => {
@@ -87,20 +88,7 @@ $('#loginForm').addEventListener('submit', async e => {
     loginDialog.close(); toast(`Signed in as ${currentUser.username || 'user'}.`);
   } catch (err) { $('#loginError').textContent = 'Sign-in failed: ' + err.message; }
 });
-$('#btnNewProduct').addEventListener('click', () => { productDialog.showModal(); $('#productError').textContent = ''; });
-$('#productCancel').addEventListener('click', () => productDialog.close());
-$('#productForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  const body = { name: f.get('name'), sku: f.get('sku') || undefined, category: f.get('category'),
-    retail_price: Number(f.get('retail_price') || 0), reorder_level: Number(f.get('reorder_level') || 0) };
-  const btn = e.submitter; setBusy(btn, true, 'Saving…');
-  try {
-    await api('/api/products', { method: 'POST', body: JSON.stringify(body) });
-    productDialog.close(); e.target.reset(); await loadProducts(); renderProducts(); renderDashboard(); toast('Product saved.');
-  } catch (err) { $('#productError').textContent = 'Could not save: ' + err.message + ' — your entries are kept; check the API is running, then try again.'; }
-  finally { setBusy(btn, false); }
-});
+/* Product creation/profile lives in js/profile.js (Product Profile tab) */
 
 /* Header ✕ buttons close their dialog (generic, all dialogs) */
 document.querySelectorAll('.js-close').forEach(b =>
@@ -111,7 +99,7 @@ function skeletonRows(cols, n = 3) {
   return Array.from({ length: n }, () => `<tr>${'<td><span class="skel"></span></td>'.repeat(cols)}</tr>`).join('');
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('#emptyAddProduct')) $('#btnNewProduct').click();
+  if (e.target.closest('#emptyAddProduct')) showProfileCreate();
 });
 (async function init() {
   // Show layout-shaped skeletons immediately (never a blank screen)

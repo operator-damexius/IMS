@@ -26,6 +26,7 @@
       <button class="nav-item is-active" data-view="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span> Home</button>
       <div class="nav-group">Shop floor</div>
       <button class="nav-item" data-view="inventory"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span> Inventory</button>
+      <button class="nav-item" data-view="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg></span> Product Profile</button>
       <button class="nav-item" data-view="staging"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span> Pattern Staging</button>
       <button class="nav-item" data-view="production"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span> Production Bay</button>
       <button class="nav-item" data-view="assembly"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg></span> Assembly &amp; Fitment</button>
@@ -56,7 +57,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
           <input id="globalSearch" type="search" placeholder="Search products, orders…  (Ctrl+K)" autocomplete="off">
         </label>
-        <button class="btn btn-primary" id="btnNewProduct" type="button">+ New Product</button>
         <button class="icon-btn" id="btnAlerts" type="button" title="Low-stock alerts" aria-label="Low-stock alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg><span class="badge-count" id="alertCount" hidden>0</span></button>
       </div>
     </header>
@@ -119,6 +119,7 @@
             </label>
             <label class="inline-label grow">Search <input id="invSearch" type="search" placeholder="Name, SKU, category…"></label>
             <button class="btn btn-ghost" id="btnRefreshInv" type="button">Refresh</button>
+            <button class="btn btn-primary" id="btnNewProductInv" type="button">+ New Product</button>
           </div>
           <div class="table-wrap">
             <table class="data-table" id="productsTable">
@@ -128,6 +129,39 @@
           </div>
           <footer class="table-foot"><span id="invCount">—</span><span>Start the backend with <code>IMS.bat --api</code> on port 8080</span></footer>
         </article>
+      </section>
+
+      <!-- Product Profile: full product creation + profiling (all backend fields) -->
+      <section class="view" id="view-profile">
+        <div class="profile-layout">
+          <article class="card">
+            <header class="card-head"><div><h2 id="profileFormTitle">New product profile</h2>
+            <p class="card-sub">Every field the backend stores. Fields marked * are required.</p></div></header>
+            <form id="profileForm" class="profile-form">
+              <label>Product name *<input name="name" required autocomplete="off" placeholder="e.g. Leather seat cover — driver side"></label>
+              <div class="form-row">
+                <label>SKU<input name="sku" autocomplete="off" placeholder="e.g. SKU-39098"></label>
+                <label>Barcode<input name="barcode" autocomplete="off" placeholder="Scan or type barcode"></label>
+              </div>
+              <label>Category<input name="category" value="General" autocomplete="off"></label>
+              <div class="form-row">
+                <label>Average cost (₱)<input name="avg_cost" type="number" step="0.01" min="0" value="0"></label>
+                <label>Retail price (₱)<input name="retail_price" type="number" step="0.01" min="0" value="0"></label>
+              </div>
+              <label>Reorder level (units)<input name="reorder_level" type="number" min="0" value="10"></label>
+              <p class="form-error" id="profileError" role="alert"></p>
+              <div class="dialog-actions" style="border-top:1px solid var(--border);padding-top:14px">
+                <button class="btn btn-primary" type="submit" id="profileSubmit">Create product</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <header class="card-head"><div><h2>Profile details</h2>
+            <p class="card-sub" id="profileDetailsSub">Create a product, or open one from Inventory → Profile.</p></div></header>
+            <div id="profileDetails"><p class="empty-cell">No product selected.</p></div>
+          </article>
+        </div>
       </section>
 
       <!-- Pattern Staging: operator board over live stock (no work-order API yet) -->
@@ -311,24 +345,6 @@
   </form>
 </dialog>
 
-<!-- New product dialog (POST /api/products) -->
-<dialog id="productDialog" class="dialog">
-  <form id="productForm">
-    <div class="dialog-head"><span class="dialog-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span><div class="dialog-titles"><h2>New product</h2><p class="dialog-sub">Adds a material/product to the catalog.</p></div><button class="dialog-x js-close" type="button" aria-label="Close dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <label>Name<input name="name" required></label>
-    <label>SKU<input name="sku"></label>
-    <label>Category<input name="category" value="General"></label>
-    <div class="form-row">
-      <label>Retail price<input name="retail_price" type="number" step="0.01" min="0" value="0"></label>
-      <label>Reorder level<input name="reorder_level" type="number" min="0" value="10"></label>
-    </div>
-    <p class="form-error" id="productError" role="alert"></p>
-    <div class="dialog-actions">
-      <button class="btn btn-ghost" type="button" id="productCancel">Cancel</button>
-      <button class="btn btn-primary" type="submit">Save product</button>
-    </div>
-  </form>
-</dialog>
 
 <!-- Stock action dialog (POST /api/stock/in | /api/stock/adjust) -->
 <dialog id="stockDialog" class="dialog">
@@ -405,6 +421,7 @@
 <script src="js/boards.js"></script>
 <script src="js/payroll.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/profile.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
