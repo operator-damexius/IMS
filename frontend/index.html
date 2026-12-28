@@ -119,7 +119,43 @@
       <section class="view" id="view-production"></section>
       <section class="view" id="view-assembly"></section>
       <section class="view" id="view-jobcosting"></section>
-      <section class="view" id="view-pos"></section>
+      <!-- POS / checkout view -->
+      <section class="view" id="view-pos">
+        <div class="pos-layout">
+          <article class="card">
+            <header class="card-head">
+              <div><h2>Catalog</h2><p class="card-sub">Click a product to add it to the cart</p></div>
+              <button class="btn btn-ghost" id="btnRefreshPos" type="button">Refresh</button>
+            </header>
+            <label class="inline-label" style="margin-bottom:12px">Search <input id="posSearch" type="search" placeholder="Name or SKU…"></label>
+            <div class="product-grid" id="productGrid"><p class="empty-cell">Loading products…</p></div>
+          </article>
+
+          <article class="card cart-card">
+            <header class="card-head"><div><h2>Cart</h2><p class="card-sub" id="cartMeta">No items yet</p></div></header>
+            <div class="table-wrap">
+              <table class="data-table" id="cartTable">
+                <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Line total</th><th></th></tr></thead>
+                <tbody><tr><td colspan="5" class="empty-cell">Cart is empty — click a product to add it.</td></tr></tbody>
+              </table>
+            </div>
+            <div class="totals">
+              <label class="inline-label">Discount (₱)<input id="posDiscount" type="number" min="0" step="0.01" value="0"></label>
+              <label class="inline-label">Tax (₱)<input id="posTax" type="number" min="0" step="0.01" value="0"></label>
+              <label class="inline-label">Payment
+                <select id="posPayment"><option>CASH</option><option>CARD</option><option>GCASH</option><option>ON_ACCOUNT</option></select>
+              </label>
+            </div>
+            <dl class="total-rows">
+              <div><dt>Subtotal</dt><dd id="cartSubtotal">₱0.00</dd></div>
+              <div class="grand"><dt>Total</dt><dd id="cartTotal">₱0.00</dd></div>
+            </dl>
+            <p class="form-error" id="posError" role="alert"></p>
+            <button class="btn btn-primary btn-block" id="btnCheckout" type="button">Checkout</button>
+            <p class="card-sub" id="lastReceipt" role="status"></p>
+          </article>
+        </div>
+      </section>
       <section class="view" id="view-reports"></section>
       <section class="view" id="view-settings"></section>
     </main>
