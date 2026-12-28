@@ -36,7 +36,7 @@ function showView(name) {
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('is-active', b.dataset.view === name));
   $('#crumbView').textContent = VIEW_TITLES[name] || name;
   const hint = $('#view-' + name);
-  if (hint && !hint.dataset.filled && ['staging','production','assembly','jobcosting','reports','settings'].includes(name)) {
+  if (hint && !hint.dataset.filled && ['staging','production','assembly','jobcosting','settings'].includes(name)) {
     hint.dataset.filled = '1';
     hint.innerHTML = `<article class="card"><header class="card-head"><div><h2>${VIEW_TITLES[name]}</h2>
       <p class="card-sub">Next increment — this screen is scaffolded and will be wired to the API next.</p></div></header></article>`;
@@ -44,6 +44,7 @@ function showView(name) {
   if (name === 'inventory') renderProducts();
   if (name === 'dashboard') renderDashboard();
   if (name === 'pos') renderPos();
+  if (name === 'reports') loadJournal();
 }
 $('#mainNav').addEventListener('click', e => {
   const btn = e.target.closest('[data-view]'); if (btn) showView(btn.dataset.view);
@@ -86,7 +87,11 @@ function renderProducts() {
       <td class="num">${fmtNum(p.stock)}</td><td class="num">${fmtNum(p.reorder_level)}</td>
       <td class="num">${fmtMoney(p.avg_cost)}</td><td class="num">${fmtMoney(p.retail_price)}</td>
       <td><span class="pill ${isLow(p) ? 'pill-low' : 'pill-ok'}">${isLow(p) ? 'Low stock' : 'In stock'}</span></td>
-      <td class="num"><button class="btn-danger-ghost" data-del="${escapeHtml(p.id)}" type="button">Delete</button></td>
+      <td class="num">
+        <button class="btn btn-ghost" data-stockin="${escapeHtml(p.id)}" type="button">Stock in</button>
+        <button class="btn btn-ghost" data-adjust="${escapeHtml(p.id)}" type="button">Adjust</button>
+        <button class="btn-danger-ghost" data-del="${escapeHtml(p.id)}" type="button">Delete</button>
+      </td>
     </tr>`).join('')
     : '<tr><td colspan="9" class="empty-cell">No products match. Add one with “+ New Product”, or check the API is running.</td></tr>';
   $('#invCount').textContent = `${rows.length} of ${cachedProducts.length} products`;
@@ -282,6 +287,78 @@ $('#btnCheckout').addEventListener('click', async () => {
   } catch (err) {
     $('#posError').textContent = 'Checkout failed: ' + err.message;
   } finally { btn.disabled = false; btn.textContent = 'Checkout'; }
+});
+
+/* ---------- Stock in / adjust ----------
+   Verified in sandbox:
+   POST /api/stock/in     {product_id, qty, unit_cost, ref?}        -> {ok:true}
+   POST /api/stock/adjust {product_id, qty (positive LOSS amount), notes?} -> {ok:true}
+   (a negative adjust qty is rejected — the loss journal line would go negative) */
+const stockDialog = $('#stockDialog');
+function openStockDialog(product, mode) {
+  $('#stockProductId').value = product.id;
+  $('#stockMode').value = mode;
+  $('#stockDialogTitle').textContent = mode === 'in' ? 'Stock in' : 'Stock adjustment (loss / shrinkage)';
+  $('#stockDialogProduct').textContent = `${product.name} (${product.sku || ''}) — current stock ${fmtNum(product.stock)}`;
+  $('#stockQtyLabel').firstChild.textContent = mode === 'in' ? 'Quantity received' : 'Quantity lost / damaged';
+  $('#stockCostLabel').style.display = mode === 'in' ? '' : 'none';
+  $('#stockRefLabel').firstChild.textContent = mode === 'in' ? 'Reference' : 'Notes';
+  $('#stockHint').textContent = mode === 'in'
+    ? 'Adds stock and records the purchase cost (defaults to the product’s average cost).'
+    : 'Deducts stock as a shrinkage/adjustment loss and posts it to the Shrinkage account.';
+  $('#stockError').textContent = '';
+  $('#stockForm').reset();
+  $('#stockDialog').querySelector('[name="unit_cost"]').value = product.avg_cost ?? 0;
+  stockDialog.showModal();
+}
+$('#productsTable').addEventListener('click', e => {
+  const inBtn = e.target.closest('[data-stockin]'), adjBtn = e.target.closest('[data-adjust]');
+  const id = (inBtn || adjBtn)?.dataset.stockin || (inBtn || adjBtn)?.dataset.adjust;
+  if (!id) return;
+  const product = cachedProducts.find(p => p.id === id);
+  if (product) openStockDialog(product, inBtn ? 'in' : 'adjust');
+});
+$('#stockCancel').addEventListener('click', () => stockDialog.close());
+$('#stockForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const mode = f.get('mode'), pid = f.get('product_id');
+  const body = mode === 'in'
+    ? { product_id: pid, qty: Number(f.get('qty')), unit_cost: Number(f.get('unit_cost') || 0), ref: f.get('ref') || undefined }
+    : { product_id: pid, qty: Number(f.get('qty')), notes: f.get('ref') || undefined };
+  try {
+    await api(mode === 'in' ? '/api/stock/in' : '/api/stock/adjust', { method: 'POST', body: JSON.stringify(body) });
+    stockDialog.close(); toast(mode === 'in' ? 'Stock received.' : 'Adjustment recorded.');
+    await loadProducts(); renderProducts(); await loadLedger(); renderPos();
+  } catch (err) { $('#stockError').textContent = 'Failed: ' + err.message; }
+});
+
+/* ---------- Reports: Z-report, backup, journal ---------- */
+async function loadJournal() {
+  const tb = $('#journalTable tbody');
+  try {
+    const rows = await api('/api/journal?limit=30');
+    tb.innerHTML = rows.length ? rows.map(j => `
+      <tr><td>${escapeHtml(j.posted_at || '—')}</td><td>${escapeHtml(j.ref || '—')}</td><td>${escapeHtml(j.account || '—')}</td>
+      <td class="num">${Number(j.debit) ? fmtMoney(j.debit) : ''}</td><td class="num">${Number(j.credit) ? fmtMoney(j.credit) : ''}</td>
+      <td>${escapeHtml(j.narration || '—')}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty-cell">No journal entries yet — they appear when sales, adjustments, or payroll are posted.</td></tr>';
+  } catch { tb.innerHTML = '<tr><td colspan="6" class="empty-cell">Could not load journal (is the API running?).</td></tr>'; }
+}
+$('#btnRefreshJournal').addEventListener('click', loadJournal);
+$('#btnZReport').addEventListener('click', async e => {
+  const btn = e.currentTarget, out = $('#zReportResult');
+  btn.disabled = true; out.textContent = 'Generating…';
+  try { const r = await api('/api/reports/z'); out.textContent = '✔ Saved to ' + r.file; toast('Z-Report generated.'); }
+  catch (err) { out.textContent = 'Failed: ' + err.message; }
+  finally { btn.disabled = false; }
+});
+$('#btnBackup').addEventListener('click', async e => {
+  const btn = e.currentTarget, out = $('#backupResult');
+  btn.disabled = true; out.textContent = 'Backing up…';
+  try { const r = await api('/api/backup', { method: 'POST', body: '{}' }); out.textContent = '✔ Saved to ' + r.file; toast('Backup complete.'); }
+  catch (err) { out.textContent = 'Failed: ' + err.message; }
+  finally { btn.disabled = false; }
 });
 
 /* ---------- Boot ---------- */

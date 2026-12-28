@@ -156,7 +156,31 @@
           </article>
         </div>
       </section>
-      <section class="view" id="view-reports"></section>
+      <!-- Reports view -->
+      <section class="view" id="view-reports">
+        <div class="kpi-row" style="grid-template-columns:repeat(2,1fr)">
+          <article class="card">
+            <header class="card-head"><div><h2>Z-Report</h2><p class="card-sub">End-of-day sales summary PDF, saved to <code>data/reports/</code></p></div></header>
+            <button class="btn btn-primary" id="btnZReport" type="button">Generate Z-Report</button>
+            <p class="card-sub" id="zReportResult" role="status" style="margin-top:10px"></p>
+          </article>
+          <article class="card">
+            <header class="card-head"><div><h2>Database Backup</h2><p class="card-sub">Timestamped copy of <code>pos_erp.db</code> in <code>data/backups/</code> (booklet: end-of-shift backup)</p></div></header>
+            <button class="btn btn-primary" id="btnBackup" type="button">Back up now</button>
+            <p class="card-sub" id="backupResult" role="status" style="margin-top:10px"></p>
+          </article>
+        </div>
+        <article class="card">
+          <header class="card-head"><div><h2>Journal</h2><p class="card-sub">Latest accounting journal lines from <code>GET /api/journal</code></p></div>
+          <button class="btn btn-ghost" id="btnRefreshJournal" type="button">Refresh</button></header>
+          <div class="table-wrap">
+            <table class="data-table" id="journalTable">
+              <thead><tr><th>Posted</th><th>Reference</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th>Narration</th></tr></thead>
+              <tbody><tr><td colspan="6" class="empty-cell">Loading from API…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
       <section class="view" id="view-settings"></section>
     </main>
   </div>
@@ -191,6 +215,25 @@
     <div class="dialog-actions">
       <button class="btn btn-ghost" type="button" id="productCancel">Cancel</button>
       <button class="btn btn-primary" type="submit">Save product</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Stock action dialog (POST /api/stock/in | /api/stock/adjust) -->
+<dialog id="stockDialog" class="dialog">
+  <form id="stockForm">
+    <h2 id="stockDialogTitle">Stock in</h2>
+    <p class="card-sub" id="stockDialogProduct"></p>
+    <input type="hidden" name="product_id" id="stockProductId">
+    <input type="hidden" name="mode" id="stockMode">
+    <label id="stockQtyLabel">Quantity<input name="qty" type="number" step="any" min="0" required></label>
+    <label id="stockCostLabel">Unit cost (₱)<input name="unit_cost" type="number" step="0.01" min="0"></label>
+    <label id="stockRefLabel">Reference<input name="ref" placeholder="e.g. PO-1001"></label>
+    <p class="card-sub" id="stockHint"></p>
+    <p class="form-error" id="stockError" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="stockCancel">Cancel</button>
+      <button class="btn btn-primary" type="submit" id="stockSubmit">Save</button>
     </div>
   </form>
 </dialog>

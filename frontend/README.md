@@ -20,7 +20,13 @@ When the frontend is served from port **5500** (or opened as a file), `app.js` c
   Payload per item: `{product_id, qty, unit_price, cost}` — `cost` = product `avg_cost` (required;
   omitting it zeroes the COGS journal line and the DB CHECK constraint rejects the sale).
   Verified end-to-end against a sandbox copy of the app+DB (receipt issued, stock deducted, journals posted).
-- Placeholder screens for Pattern Staging, Production Bay, Assembly & Fitment, Job Costing, Reports, Settings — wired in later increments
+- **Inventory actions**: per-row *Stock in* (`POST /api/stock/in` `{product_id, qty, unit_cost, ref?}`)
+  and *Adjust* (`POST /api/stock/adjust` `{product_id, qty, notes?}` — qty is a **positive loss amount**;
+  negative values are rejected by the loss-journal CHECK constraint). Both verified in sandbox.
+- **Reports**: *Generate Z-Report* (`GET /api/reports/z` → PDF in `data/reports/`),
+  *Back up now* (`POST /api/backup` → DB copy in `data/backups/`), and the accounting journal
+  (`GET /api/journal`).
+- Placeholder screens for Pattern Staging, Production Bay, Assembly & Fitment, Job Costing, Settings — wired in later increments
 
 ## API surface used
-`GET /api/health`, `GET/POST /api/products`, `DELETE /api/products/{id}`, `GET /api/ledger`, `POST /api/auth/login`, `POST /api/sales/checkout`
+`GET /api/health`, `GET/POST /api/products`, `DELETE /api/products/{id}`, `GET /api/ledger`, `POST /api/auth/login`, `POST /api/sales/checkout`, `POST /api/stock/in`, `POST /api/stock/adjust`, `GET /api/journal`, `GET /api/reports/z`, `POST /api/backup`
