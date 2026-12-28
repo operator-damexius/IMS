@@ -3,8 +3,11 @@
 POS / ERP desktop application (Java 17, Swing + FlatLaf, SQLite).
 
 ## Run
-- Double-click `IMS.bat` or `IMS.lnk` (or `IMS\IMS.exe`) for the desktop UI.
-- `IMS.bat --api` starts the Javalin REST API on `localhost:8080` alongside the UI.
+- **Web app (official):** double-click `IMS.bat` (or the Desktop shortcut **I.M.S. Web App**) —
+  starts the API on `localhost:8080`, serves `frontend/` on `localhost:5500`, opens your browser.
+  Requires Python 3 for the static server. Fully local/offline.
+- `IMS.bat --desktop` — legacy Swing desktop UI (`IMS.bat` before the web frontend).
+- `IMS.bat --api` — Javalin REST API only on `localhost:8080`.
 
 ## Layout
 - `IMS/` — packaged app (`IMS.exe`, `app/ims-erp-1.0.0.jar` ~27 MB, bundled JRE runtime)
