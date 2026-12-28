@@ -102,6 +102,10 @@ $('#productForm').addEventListener('submit', async e => {
   finally { setBusy(btn, false); }
 });
 
+/* Header ✕ buttons close their dialog (generic, all dialogs) */
+document.querySelectorAll('.js-close').forEach(b =>
+  b.addEventListener('click', () => b.closest('dialog')?.close()));
+
 /* ---------- Boot ---------- */
 function skeletonRows(cols, n = 3) {
   return Array.from({ length: n }, () => `<tr>${'<td><span class="skel"></span></td>'.repeat(cols)}</tr>`).join('');
