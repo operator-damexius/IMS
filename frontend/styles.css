@@ -154,6 +154,27 @@ code { background: var(--surface-alt); border: 1px solid var(--border); border-r
 }
 .qc-check { width: 17px; height: 17px; accent-color: var(--brand); cursor: pointer; }
 
+/* ---------- Offline banner + field errors ---------- */
+.offline-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  background: var(--amber-tint); border-bottom: 1px solid #FDE68A; color: #92400E;
+  padding: 10px 20px; font-size: 13px;
+}
+.offline-banner code { background: #FEF3C7; border-color: #FDE68A; }
+.field-error { color: var(--crimson); font-size: 12.5px; min-height: 16px; margin: -6px 0 0; }
+/* space is always reserved so showing an error never shifts the buttons (layout stability) */
+.dialog input[aria-invalid="true"] { border-color: var(--crimson); }
+.btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+/* ---------- Legal viewer ---------- */
+.dialog-wide { width: 720px; max-width: calc(100vw - 32px); }
+.legal-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 0; }
+.legal-text {
+  margin: 14px 20px 20px; max-height: 62vh; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  font: 12.5px/1.55 Consolas, "Segoe UI", monospace; color: var(--text); background: var(--surface-alt);
+  border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+}
+
 /* ---------- POS ---------- */
 .pos-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }

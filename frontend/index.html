@@ -61,6 +61,11 @@
       </div>
     </header>
 
+    <div class="offline-banner" id="offlineBanner" hidden role="alert">
+      <span><strong>Backend offline.</strong> The Java API isn't responding on port 8080 — start it with <code>IMS.bat --api</code> (or just relaunch IMS), then retry.</span>
+      <button class="btn btn-ghost" id="btnRetryApi" type="button">Retry connection</button>
+    </div>
+
     <main class="content" id="content">
       <!-- Dashboard view -->
       <section class="view is-visible" id="view-dashboard">
@@ -273,8 +278,19 @@
             </div>
             <label>UI font size<input name="ui_font_size" type="number" min="10" max="18"></label>
             <p class="form-error" id="settingsError" role="alert"></p>
-            <div><button class="btn btn-primary" type="submit">Save settings</button></div>
+            <div><button class="btn btn-primary" id="btnSaveSettings" type="submit" disabled>Save settings</button>
+            <span class="card-sub" id="settingsDirtyHint">No changes yet.</span></div>
           </form>
+        </article>
+
+        <article class="card" style="max-width:640px">
+          <header class="card-head"><div><h2>Legal</h2>
+          <p class="card-sub">Applies to both the desktop app and this web front-end, which run entirely on your machine.</p></div></header>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" type="button" data-legal="eula">View EULA</button>
+            <button class="btn btn-ghost" type="button" data-legal="privacy">View Privacy Policy</button>
+          </div>
+          <p class="card-sub" style="margin-top:12px">Open-source license (Apache-2.0): see the <code>LICENSE</code> file in the project root. amCharts 5 is used under its own license terms.</p>
         </article>
       </section>
     </main>
@@ -321,7 +337,8 @@
     <p class="card-sub" id="stockDialogProduct"></p>
     <input type="hidden" name="product_id" id="stockProductId">
     <input type="hidden" name="mode" id="stockMode">
-    <label id="stockQtyLabel">Quantity<input name="qty" type="number" step="any" min="0" required></label>
+    <label id="stockQtyLabel">Quantity<input name="qty" type="number" step="any" min="0" required aria-describedby="stockQtyError"></label>
+    <p class="field-error" id="stockQtyError" role="alert"></p>
     <label id="stockCostLabel">Unit cost (₱)<input name="unit_cost" type="number" step="0.01" min="0"></label>
     <label id="stockRefLabel">Reference<input name="ref" placeholder="e.g. PO-1001"></label>
     <p class="card-sub" id="stockHint"></p>
@@ -365,6 +382,15 @@
       <button class="btn btn-primary" type="submit">Post payroll</button>
     </div>
   </form>
+</dialog>
+
+<!-- Legal viewer (EULA / Privacy, local text files) -->
+<dialog id="legalDialog" class="dialog dialog-wide">
+  <div class="legal-head">
+    <h2 id="legalTitle">Legal document</h2>
+    <button class="btn btn-ghost" type="button" id="legalClose">Close</button>
+  </div>
+  <pre id="legalText" class="legal-text">Loading…</pre>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

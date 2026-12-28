@@ -63,16 +63,35 @@ document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click'
 
 /* ---------- Health / operator ---------- */
 async function checkHealth() {
-  const el = $('#apiState');
+  const el = $('#apiState'), banner = $('#offlineBanner');
   try {
     const h = await api('/api/health');
     el.innerHTML = `<span class="dot dot-ok"></span> API: online · v${h.version || ''}`;
     $('#brandVersion').textContent = 'Industrial Manufacturing Suite';
+    if (banner) banner.hidden = true;
     return true;
   } catch {
     el.innerHTML = '<span class="dot dot-err"></span> API: offline — run IMS.bat --api';
+    if (banner) banner.hidden = false; // recovery path with Retry, not just a dead message
     return false;
   }
+}
+$('#btnRetryApi')?.addEventListener('click', async e => {
+  const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Retrying…';
+  try {
+    if (await checkHealth()) {
+      await loadProducts(); await loadLedger();
+      renderProducts(); renderDashboard(); renderPos();
+      toast('Reconnected to the backend.');
+    }
+  } finally { btn.disabled = false; btn.textContent = 'Retry connection'; }
+});
+
+/* Busy state helper: prevent double-submits, communicate waiting */
+function setBusy(btn, busy, busyLabel = 'Saving…') {
+  if (!btn) return;
+  if (busy) { btn.dataset.origLabel = btn.textContent; btn.disabled = true; btn.textContent = busyLabel; }
+  else { btn.disabled = false; if (btn.dataset.origLabel) btn.textContent = btn.dataset.origLabel; }
 }
 
 /* ---------- Products ---------- */
@@ -322,10 +341,12 @@ $('#productForm').addEventListener('submit', async e => {
   const f = new FormData(e.target);
   const body = { name: f.get('name'), sku: f.get('sku') || undefined, category: f.get('category'),
     retail_price: Number(f.get('retail_price') || 0), reorder_level: Number(f.get('reorder_level') || 0) };
+  const btn = e.submitter; setBusy(btn, true, 'Saving…');
   try {
     await api('/api/products', { method: 'POST', body: JSON.stringify(body) });
     productDialog.close(); e.target.reset(); await loadProducts(); renderProducts(); renderDashboard(); toast('Product saved.');
-  } catch (err) { $('#productError').textContent = 'Save failed: ' + err.message; }
+  } catch (err) { $('#productError').textContent = 'Could not save: ' + err.message + ' — your entries are kept; check the API is running, then try again.'; }
+  finally { setBusy(btn, false); }
 });
 
 /* ---------- POS / checkout ----------
@@ -435,6 +456,8 @@ function openStockDialog(product, mode) {
     ? 'Adds stock and records the purchase cost (defaults to the product’s average cost).'
     : 'Deducts stock as a shrinkage/adjustment loss and posts it to the Shrinkage account.';
   $('#stockError').textContent = '';
+  $('#stockQtyError').textContent = '';
+  $('#stockForm').querySelector('[name="qty"]').removeAttribute('aria-invalid');
   $('#stockForm').reset();
   $('#stockDialog').querySelector('[name="unit_cost"]').value = product.avg_cost ?? 0;
   stockDialog.showModal();
@@ -447,18 +470,34 @@ $('#productsTable').addEventListener('click', e => {
   if (product) openStockDialog(product, inBtn ? 'in' : 'adjust');
 });
 $('#stockCancel').addEventListener('click', () => stockDialog.close());
+function validateStockQty(showError = true) {
+  const input = $('#stockForm').querySelector('[name="qty"]');
+  const err = $('#stockQtyError');
+  const qty = Number(input.value);
+  const ok = Number.isFinite(qty) && qty > 0;
+  input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+  err.textContent = (ok || !showError) ? '' :
+    'Quantity must be greater than 0 — enter how many units were received' +
+    ($('#stockMode').value === 'in' ? '.' : ' or lost/damaged.');
+  return ok;
+}
+$('#stockForm').querySelector('[name="qty"]').addEventListener('blur', () => validateStockQty(true));
 $('#stockForm').addEventListener('submit', async e => {
   e.preventDefault();
+  if (!validateStockQty(true)) { $('#stockForm').querySelector('[name="qty"]').focus(); return; }
   const f = new FormData(e.target);
   const mode = f.get('mode'), pid = f.get('product_id');
   const body = mode === 'in'
     ? { product_id: pid, qty: Number(f.get('qty')), unit_cost: Number(f.get('unit_cost') || 0), ref: f.get('ref') || undefined }
     : { product_id: pid, qty: Number(f.get('qty')), notes: f.get('ref') || undefined };
+  const btn = e.submitter; setBusy(btn, true);
   try {
     await api(mode === 'in' ? '/api/stock/in' : '/api/stock/adjust', { method: 'POST', body: JSON.stringify(body) });
     stockDialog.close(); toast(mode === 'in' ? 'Stock received.' : 'Adjustment recorded.');
     await loadProducts(); renderProducts(); await loadLedger(); renderPos();
-  } catch (err) { $('#stockError').textContent = 'Failed: ' + err.message; }
+  } catch (err) {
+    $('#stockError').textContent = 'Could not save: ' + err.message + ' — check the API is running, then try again. Your entries are kept.';
+  } finally { setBusy(btn, false); }
 });
 
 /* ---------- Reports: Z-report, backup, journal ---------- */
@@ -605,10 +644,12 @@ $('#employeeCancel').addEventListener('click', () => employeeDialog.close());
 $('#employeeForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
+  const btn = e.submitter; setBusy(btn, true, 'Adding…');
   try {
     await api('/api/payroll/employees', { method: 'POST', body: JSON.stringify({ name: f.get('name'), role: f.get('role') || 'STAFF', base_salary: Number(f.get('base_salary') || 0) }) });
     employeeDialog.close(); e.target.reset(); await loadPayroll(); toast('Employee added.');
-  } catch (err) { $('#employeeError').textContent = 'Failed: ' + err.message; }
+  } catch (err) { $('#employeeError').textContent = 'Could not add: ' + err.message + ' — your entries are kept, then try again.'; }
+  finally { setBusy(btn, false); }
 });
 $('#employeesTable').addEventListener('click', e => {
   const b = e.target.closest('[data-run-payroll]'); if (!b) return;
@@ -625,16 +666,24 @@ $('#payrollForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
   const deductions = Number(f.get('deductions') || 0);
-  if (!(deductions > 0)) { $('#payrollError').textContent = 'Deductions must be greater than 0 (the backend journal rejects a zero deductions line).'; return; }
+  if (!(deductions > 0)) { $('#payrollError').textContent = 'Deductions must be greater than 0 (the backend journal rejects a zero deductions line). Enter the statutory deductions for this period.'; return; }
+  const btn = e.submitter; setBusy(btn, true, 'Posting…');
   try {
     await api('/api/payroll/run', { method: 'POST', body: JSON.stringify({ employee_id: f.get('employee_id'), period: f.get('period'), gross: Number(f.get('gross') || 0), deductions, notes: f.get('notes') || undefined }) });
     payrollDialog.close(); await loadPayroll(); toast('Payroll posted.');
-  } catch (err) { $('#payrollError').textContent = 'Failed: ' + err.message; }
+  } catch (err) { $('#payrollError').textContent = 'Could not post: ' + err.message + ' — nothing was saved; check the details and try again.'; }
+  finally { setBusy(btn, false); }
 });
 
 /* ---------- Settings ----------
    GET /api/settings -> {store_name, store_header, receipt_footer, currency_symbol, currency_position, ui_font_size}
    POST /api/settings {key: value, ...} -> {saved:true} */
+function setSettingsDirty(dirty) {
+  const btn = $('#btnSaveSettings');
+  if (btn) btn.disabled = !dirty;
+  const hint = $('#settingsDirtyHint');
+  if (hint) hint.textContent = dirty ? 'Unsaved changes — click Save settings.' : 'No changes yet.';
+}
 async function loadSettings() {
   try {
     const s = await api('/api/settings');
@@ -642,19 +691,42 @@ async function loadSettings() {
     for (const [k, v] of Object.entries(s)) {
       const field = form.elements[k]; if (field) field.value = v ?? '';
     }
-  } catch { toast('Could not load settings (is the API running?).'); }
+    setSettingsDirty(false);
+  } catch { toast('Could not load settings — check the API is running, then click Reload.'); }
 }
+$('#settingsForm').addEventListener('input', () => setSettingsDirty(true));
 $('#btnRefreshSettings').addEventListener('click', loadSettings);
 $('#settingsForm').addEventListener('submit', async e => {
   e.preventDefault();
   const body = {};
   new FormData(e.target).forEach((v, k) => { body[k] = v; });
+  const btn = e.submitter; setBusy(btn, true, 'Saving…');
   try {
     await api('/api/settings', { method: 'POST', body: JSON.stringify(body) });
     $('#settingsError').textContent = '';
+    setSettingsDirty(false);
+    const hint = $('#settingsDirtyHint'); if (hint) hint.textContent = 'All changes saved.';
     toast('Settings saved.');
-  } catch (err) { $('#settingsError').textContent = 'Save failed: ' + err.message; }
+  } catch (err) {
+    $('#settingsError').textContent = 'Could not save ' + err.message + ' — your edits are kept; check the API, then try again.';
+    setBusy(btn, false);
+  }
 });
+
+/* ---------- Legal viewer (EULA / Privacy) ---------- */
+const legalDialog = $('#legalDialog');
+document.querySelectorAll('[data-legal]').forEach(btn => btn.addEventListener('click', async () => {
+  const kind = btn.dataset.legal;
+  $('#legalTitle').textContent = kind === 'eula' ? 'End-User License Agreement (EULA)' : 'Privacy Policy';
+  $('#legalText').textContent = 'Loading…';
+  legalDialog.showModal();
+  try {
+    const res = await fetch('legal/' + kind + '.txt');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    $('#legalText').textContent = await res.text();
+  } catch (err) { $('#legalText').textContent = 'Could not load this document (' + err.message + '). It is also included with the app as EULA.md / PRIVACY.md.'; }
+}));
+$('#legalClose').addEventListener('click', () => legalDialog.close());
 
 /* ---------- Boot ---------- */
 function skeletonRows(cols, n = 3) {
