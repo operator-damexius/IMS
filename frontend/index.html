@@ -345,8 +345,9 @@
           <p class="card-sub">Live-probes every GET endpoint from <code>GET /api/docs</code> with your token (POST/PUT/DELETE are listed, never fired). Z-report probe is skipped — it writes a file.</p></div>
           <div style="display:flex;gap:8px"><button class="btn btn-ghost" id="btnRefreshSystem" type="button">Refresh status</button>
           <button class="btn btn-primary" id="btnRunChecks" type="button">Run endpoint checks</button></div></header>
-          <div class="table-wrap"><table class="data-table" id="apiEndpointsTable">
-            <thead><tr><th>Method</th><th>Endpoint</th><th>Status</th><th class="num">Latency</th><th>Result</th></tr></thead>
+          <div class="table-wrap"><table class="data-table grid-table" id="apiEndpointsTable">
+            <colgroup><col style="width:110px"><col><col style="width:120px"><col style="width:90px"><col style="width:34%"></colgroup>
+            <thead><tr><th>Method</th><th>Endpoint</th><th style="text-align:center">Status</th><th class="num">Latency</th><th>Result</th></tr></thead>
             <tbody><tr><td colspan="5" class="empty-cell">Run endpoint checks to probe the API.</td></tr></tbody></table></div>
           <footer class="table-foot"><span id="sysCounts">—</span><span id="sysRuntime">—</span></footer>
         </article>

@@ -20,7 +20,7 @@ async function loadSystemStatus() {
     $('#sysUptime').textContent = 'uptime ' + fmtUptime(s.uptimeSeconds);
     $('#sysDbSize').textContent = s.dbExists ? fmtBytes(s.dbSizeBytes) : 'MISSING';
     $('#sysDbPath').textContent = s.dbPath || '—';
-    $('#sysTokens').textContent = s.counts?.auth_tokens ?? '—';
+    countUp($('#sysTokens'), s.counts?.auth_tokens ?? 0, v => String(Math.round(v)));
     $('#sysRuntime').textContent = `${s.os || ''} · Java ${s.javaVersion || ''} · started ${String(s.startedAt || '').replace('T', ' ').slice(0, 19)}`;
     const c = s.counts || {};
     $('#sysCounts').textContent = Object.entries(c)
@@ -55,8 +55,24 @@ async function runEndpointChecks() {
   catch (err) { toast('Could not load endpoint list: ' + err.message); btn.disabled = false; btn.textContent = 'Run endpoint checks'; return; }
 
   const token = (() => { try { return localStorage.getItem('ims-token'); } catch { return null; } })();
-  const rows = [];
   let okCount = 0, checked = 0;
+  tb.innerHTML = '';
+  // Progressive rendering: each row lands (and animates in) as its probe completes
+  const appendRow = r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><strong>${escapeHtml(r.method)}</strong></td><td><code>${escapeHtml(r.path)}</code></td>
+    <td>${r.ok === true ? `<span class="pill pill-ok">${r.status} OK</span>`
+        : r.ok === false ? `<span class="pill pill-low">${r.status}</span>` : '—'}</td>
+    <td class="num">${r.ms === '—' ? '—' : r.ms + ' ms'}</td><td>${escapeHtml(r.result)}</td>`;
+    tb.appendChild(tr);
+    if (typeof IMS_GSAP !== 'undefined' && IMS_GSAP) {
+      IMS_GSAP.fromTo(tr, { autoAlpha: 0, x: -6 }, { autoAlpha: 1, x: 0, duration: 0.28, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform' });
+    }
+    if (checked) {
+      $('#sysChecks').textContent = `${okCount}/${checked}`;
+      $('#sysChecksSub').textContent = 'checking…';
+    }
+  };
   for (const entry of docs) {
     // entries look like "GET /api/products?q=&limit=", "GET/POST /api/clients", "POST /api/backup"
     const m = String(entry).match(/^([A-Z/]+)\s+(\S+)$/);
@@ -65,34 +81,28 @@ async function runEndpointChecks() {
     const rawPath = m[2].split('?')[0];
     const gettable = methods.includes('GET') && !rawPath.includes('{');
     if (!gettable) {
-      rows.push({ method: methods.join('/'), path: rawPath, status: '—', ms: '—', result: 'configured (not probed)', ok: null });
+      appendRow({ method: methods.join('/'), path: rawPath, status: '—', ms: '—', result: 'configured (not probed)', ok: null });
       continue;
     }
     if (rawPath === '/api/reports/z') {
-      rows.push({ method: 'GET', path: rawPath, status: '—', ms: '—', result: 'skipped (generates a file)', ok: null });
+      appendRow({ method: 'GET', path: rawPath, status: '—', ms: '—', result: 'skipped (generates a file)', ok: null });
       continue;
     }
     const t0 = performance.now();
     try {
-      const res = await fetch(API + rawPath + (rawPath.includes('?') ? '' : ''), {
+      const res = await fetch(API + rawPath, {
         headers: token ? { Authorization: 'Bearer ' + token } : {},
       });
       const ms = Math.round(performance.now() - t0);
       checked++;
       const ok = res.ok;
       if (ok) okCount++;
-      rows.push({ method: 'GET', path: rawPath, status: res.status, ms, result: ok ? 'OK' : ('HTTP ' + res.status), ok });
+      appendRow({ method: 'GET', path: rawPath, status: res.status, ms, result: ok ? 'OK' : ('HTTP ' + res.status), ok });
     } catch (err) {
       checked++;
-      rows.push({ method: 'GET', path: rawPath, status: 'ERR', ms: Math.round(performance.now() - t0), result: err.message, ok: false });
+      appendRow({ method: 'GET', path: rawPath, status: 'ERR', ms: Math.round(performance.now() - t0), result: err.message, ok: false });
     }
   }
-  tb.innerHTML = rows.map(r => `
-    <tr><td><strong>${escapeHtml(r.method)}</strong></td><td><code>${escapeHtml(r.path)}</code></td>
-    <td>${r.ok === true ? `<span class="pill pill-ok">${r.status} OK</span>`
-        : r.ok === false ? `<span class="pill pill-low">${r.status}</span>` : '—'}</td>
-    <td class="num">${r.ms === '—' ? '—' : r.ms + ' ms'}</td><td>${escapeHtml(r.result)}</td></tr>`).join('');
-  animateRows(tb);
   $('#sysChecks').textContent = checked ? `${okCount}/${checked}` : '—';
   $('#sysChecksSub').textContent = checked ? (okCount === checked ? 'all probed endpoints healthy' : 'some endpoints failing — see table') : 'not run yet';
   btn.disabled = false; btn.textContent = 'Run endpoint checks';

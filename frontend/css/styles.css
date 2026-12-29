@@ -206,6 +206,12 @@ code { background: var(--surface-alt); border: 1px solid var(--border); border-r
 .btn-block { width: 100%; padding: 11px; font-size: 14px; }
 #lastReceipt { margin-top: 10px; color: var(--emerald); font-weight: 600; }
 
+/* ---------- API Status grid table: aligned columns + hairline grid ---------- */
+.grid-table th, .grid-table td { border-right: 1px solid var(--border); }
+.grid-table th:last-child, .grid-table td:last-child { border-right: 0; }
+.grid-table td:nth-child(3) { text-align: center; }
+.grid-table td:nth-child(4) { font-variant-numeric: tabular-nums; }
+
 /* ---------- Login screen (route #/login) ---------- */
 .app[hidden] { display: none !important; }
 .login-screen[hidden] { display: none !important; }
