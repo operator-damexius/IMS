@@ -34,6 +34,7 @@ function showView(name, push = true) {
   if (name === 'profile') renderProfileView();
   if (name === 'payroll') loadPayroll();
   if (name === 'settings') loadSettings();
+  animateViewIn($('#view-' + name));
 }
 $('#mainNav').addEventListener('click', e => {
   const btn = e.target.closest('[data-view]'); if (btn) showView(btn.dataset.view);

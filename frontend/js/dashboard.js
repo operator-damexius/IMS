@@ -1,8 +1,8 @@
 /* ---------- Dashboard ---------- */
 function renderDashboard() {
-  $('#kpiProducts').textContent = cachedProducts.length;
-  $('#kpiStockValue').textContent = fmtMoney(cachedProducts.reduce((s, p) => s + Number(p.stock || 0) * Number(p.retail_price || 0), 0));
-  $('#kpiLedger').textContent = cachedLedger.length;
+  countUp($('#kpiProducts'), cachedProducts.length, v => String(Math.round(v)));
+  countUp($('#kpiStockValue'), cachedProducts.reduce((s, p) => s + Number(p.stock || 0) * Number(p.retail_price || 0), 0), fmtMoney);
+  countUp($('#kpiLedger'), cachedLedger.length, v => String(Math.round(v)));
   updateAlerts();
   drawChart();
   drawTrendChart();
