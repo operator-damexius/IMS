@@ -103,14 +103,14 @@ public class PosDashboard extends JFrame {
         JPanel headerRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         headerRight.setBackground(NAVY_DARK); headerRight.setOpaque(true);
         userLabel = new JLabel(currentUser.username + " [" + currentUser.role + "]");
-        userLabel.setFont(new Font(FONT_MAIN, Font.BOLD, 11)); userLabel.setForeground(new Color(255,220,120));
-        userLabel.setBorder(new CompoundBorder(new LineBorder(new Color(70,110,160),1,false), new EmptyBorder(2,6,2,6)));
-        userLabel.setOpaque(true); userLabel.setBackground(new Color(30,65,110));
+        userLabel.setFont(new Font(FONT_MAIN, Font.BOLD, 11)); userLabel.setForeground(TEXT_ON_DARK);
+        userLabel.setBorder(new CompoundBorder(new LineBorder(TEXT_SECONDARY,1,false), new EmptyBorder(2,6,2,6)));
+        userLabel.setOpaque(true); userLabel.setBackground(CHIP_ON_DARK);
         headerRight.add(userLabel);
         File dataDir = DatabaseManager.resolveDataDir();
         String dbFile = dataDir != null ? new File(dataDir, "pos_erp.db").getName() : "pos_erp.db";
         dbStatusLabel = new JLabel(dbFile + " | WAL");
-        dbStatusLabel.setFont(new Font(FONT_MAIN, Font.PLAIN, 11)); dbStatusLabel.setForeground(new Color(160,220,180));
+        dbStatusLabel.setFont(new Font(FONT_MAIN, Font.PLAIN, 11)); dbStatusLabel.setForeground(OK_ON_DARK);
         dbStatusLabel.setToolTipText(dataDir != null ? new File(dataDir, "pos_erp.db").getAbsolutePath() : "data/pos_erp.db");
         headerRight.add(dbStatusLabel); headerRight.add(Box.createHorizontalStrut(6));
         // FIX: header buttons aligned + same size (uniform 136x30 for every header button)

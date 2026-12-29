@@ -41,10 +41,20 @@ public final class UiTheme {
     public static final Color WARN_BG     = AMBER_BG;
     public static final Color WARN_FG     = new Color(0xB45309);   // readable amber-brown on AMBER_BG
 
+    // --- On-dark tokens (header chips on Slate 900) ---
+    public static final Color TEXT_ON_DARK   = new Color(0xFFFFFF);
+    public static final Color MUTED_ON_DARK  = new Color(0xCBD5E1); // Slate 300
+    public static final Color OK_ON_DARK     = new Color(0xA7F3D0); // Emerald 200 (readable on dark)
+    public static final Color CHIP_ON_DARK   = new Color(0x1E293B); // Slate 800 chip fill
+
     // --- Layout scale (BOOKLET §3: 1440x900, 220px sidebar, 52px topbar, 38px rows) ---
+    // Spacing scale (8pt base): 4 / 8 / 12 / 16 / 20 / 24 — always pick from the scale, never arbitrary.
     public static final int PAD       = 20;  // page padding
+    public static final int PAD_SM    = 12;  // card inset
     public static final int GAP       = 16;  // card gaps
     public static final int GAP_SM    = 8;
+    public static final int GAP_XS    = 4;
+    public static final int GAP_LG    = 24;
     public static final int SIDEBAR_W = 220;
     public static final int TOPBAR_H  = 52;
     public static final int ROW_H     = 38;
