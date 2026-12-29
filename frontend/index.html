@@ -143,9 +143,10 @@
             <form id="profileForm" class="profile-form">
               <label>Product name *<input name="name" required autocomplete="off" placeholder="e.g. Leather seat cover — driver side"></label>
               <div class="form-row">
-                <label>SKU<input name="sku" autocomplete="off" placeholder="e.g. SKU-39098"></label>
-                <label>Barcode<input name="barcode" autocomplete="off" placeholder="Scan or type barcode"></label>
+                <label>SKU<input name="sku" autocomplete="off" placeholder="Leave blank to auto-generate"></label>
+                <label>Barcode<input name="barcode" autocomplete="off" placeholder="Leave blank = use SKU"></label>
               </div>
+              <p class="card-sub">SKU/barcode must be unique — duplicates are rejected with a clear message.</p>
               <label>Category<input name="category" value="General" autocomplete="off"></label>
               <div class="form-row">
                 <label>Average cost (₱)<input name="avg_cost" type="number" step="0.01" min="0" value="0"></label>

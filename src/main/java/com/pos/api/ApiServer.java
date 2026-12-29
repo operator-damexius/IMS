@@ -79,14 +79,23 @@ public class ApiServer {
     private static void createProduct(Context ctx) throws Exception {
         Map body=MAPPER.readValue(ctx.body(), Map.class);
         String id=UUID.randomUUID().toString();
+        // sku/barcode are NOT NULL + UNIQUE: auto-generate when blank, clear error on duplicate
+        String sku=(String)body.get("sku");
+        if(sku==null||sku.isBlank()) sku="SKU-"+(System.currentTimeMillis()%1000000);
+        String barcode=(String)body.getOrDefault("barcode",sku);
+        if(barcode==null||barcode.isBlank()) barcode=sku;
         try(var conn=DatabaseManager.connect(); var ps=conn.prepareStatement("INSERT INTO products(id,sku,name,barcode,retail_price,avg_cost,category,reorder_level) VALUES(?,?,?,?,?,?,?,?)")){
-            ps.setString(1,id); ps.setString(2,(String)body.get("sku")); ps.setString(3,(String)body.get("name"));
-            ps.setString(4,(String)body.getOrDefault("barcode",(String)body.get("sku")));
-            ps.setDouble(5,((Number)body.get("retail_price")).doubleValue());
+            ps.setString(1,id); ps.setString(2,sku); ps.setString(3,(String)body.get("name"));
+            ps.setString(4,barcode);
+            ps.setDouble(5,body.get("retail_price")!=null?((Number)body.get("retail_price")).doubleValue():0);
             ps.setDouble(6,body.get("avg_cost")!=null?((Number)body.get("avg_cost")).doubleValue():0);
             ps.setString(7,(String)body.getOrDefault("category","General"));
             ps.setInt(8,body.get("reorder_level")!=null?((Number)body.get("reorder_level")).intValue():5);
             ps.executeUpdate();
+        }catch(Exception ex){
+            String m=String.valueOf(ex.getMessage());
+            if(m.contains("UNIQUE")){ ctx.status(400).json(Map.of("error","A product with this SKU or barcode already exists. Use a unique SKU/barcode, or leave blank to auto-generate.")); return; }
+            throw ex;
         }
         ctx.status(201).json(Map.of("id",id));
     }
@@ -106,6 +115,10 @@ public class ApiServer {
             ps.setDouble(4,((Number)cur.get("retail_price")).doubleValue()); ps.setDouble(5,((Number)cur.get("avg_cost")).doubleValue());
             ps.setString(6,(String)cur.get("category")); ps.setInt(7,((Number)cur.get("reorder_level")).intValue()); ps.setString(8,id);
             ps.executeUpdate();
+        }catch(Exception ex){
+            String m=String.valueOf(ex.getMessage());
+            if(m.contains("UNIQUE")){ ctx.status(400).json(Map.of("error","Another product already uses this SKU or barcode. Use unique values.")); return; }
+            throw ex;
         }
         ctx.json(Map.of("updated",id));
     }
