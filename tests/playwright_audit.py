@@ -56,7 +56,7 @@ with sync_playwright() as p:
     # POS: add item, qty inc, check totals (no checkout - live data)
     page.click('[data-view="pos"]')
     page.wait_for_timeout(500)
-    page.locator('.product-tile').first.click()
+    page.locator('.product-tile:not([disabled])').first.click()
     page.wait_for_timeout(300)
     page.locator('[data-inc]').first.click()
     page.wait_for_timeout(300)
