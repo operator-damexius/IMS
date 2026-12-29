@@ -1,8 +1,7 @@
-/* Product Profile — full product creation with every backend field
-   (POST /api/products: name, sku, barcode, category, avg_cost, retail_price,
-   reorder_level), plus a read-only profile view for existing products.
-   NOTE: the API has no product-update endpoint yet, so existing profiles
-   are view-only here (creation captures all fields up front). */
+/* Product Profile — full product creation + editing with every backend field
+   (POST /api/products to create, PUT /api/products/{id} to update — both
+   implemented in ApiServer). The GET /api/products payload has no barcode,
+   so that field shows as unset for existing products until re-saved. */
 let profileProduct = null;
 
 function profileDetailRows(p, { live = false } = {}) {
@@ -29,15 +28,17 @@ function renderProfileView() {
   const submit = $('#profileSubmit');
   if (profileProduct) {
     $('#profileFormTitle').textContent = 'Product profile — ' + (profileProduct.name || '');
-    $('#profileDetailsSub').textContent = 'Read-only: the API has no product-update endpoint yet.';
-    form.querySelectorAll('input').forEach(i => { i.disabled = true; });
-    submit.style.display = 'none';
+    $('#profileDetailsSub').textContent = 'Edit any field, then Save changes (PUT /api/products/{id}).';
+    form.querySelectorAll('input').forEach(i => { i.disabled = false; });
+    submit.style.display = '';
+    submit.textContent = 'Save changes';
     $('#profileDetails').innerHTML = profileDetailRows(profileProduct);
   } else {
     $('#profileFormTitle').textContent = 'New product profile';
     $('#profileDetailsSub').textContent = 'Preview updates as you type.';
     form.querySelectorAll('input').forEach(i => { i.disabled = false; });
     submit.style.display = '';
+    submit.textContent = 'Create product';
     formPreview();
   }
 }
@@ -91,14 +92,22 @@ $('#profileForm').addEventListener('submit', async e => {
     reorder_level: Number(f.get('reorder_level') || 0),
   };
   try {
-    const r = await api('/api/products', { method: 'POST', body: JSON.stringify(body) });
-    await loadProducts();
-    renderProducts(); renderDashboard(); renderPos();
-    toast('Product created: ' + body.name);
-    const created = (r && r.id) ? cachedProducts.find(p => p.id === r.id) : cachedProducts.find(p => p.name === body.name);
-    if (created) openProfile(created); else renderProfileView();
+    if (profileProduct) {
+      await api('/api/products/' + encodeURIComponent(profileProduct.id), { method: 'PUT', body: JSON.stringify(body) });
+      await loadProducts();
+      renderProducts(); renderDashboard(); renderPos();
+      toast('Product updated: ' + body.name);
+      openProfile(cachedProducts.find(p => p.id === profileProduct.id) || null);
+    } else {
+      const r = await api('/api/products', { method: 'POST', body: JSON.stringify(body) });
+      await loadProducts();
+      renderProducts(); renderDashboard(); renderPos();
+      toast('Product created: ' + body.name);
+      const created = (r && r.id) ? cachedProducts.find(p => p.id === r.id) : cachedProducts.find(p => p.name === body.name);
+      if (created) openProfile(created); else renderProfileView();
+    }
   } catch (err) {
-    $('#profileError').textContent = 'Could not create: ' + err.message + ' — your entries are kept; check the details and try again.';
+    $('#profileError').textContent = 'Could not save: ' + err.message + ' — your entries are kept; check the details and try again.';
   } finally { setBusy(btn, false); }
 });
 

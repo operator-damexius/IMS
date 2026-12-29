@@ -16,7 +16,14 @@ public class ApiServer {
             .get("/api/health", ctx -> ctx.json(Map.of("status","ok","version", getVersion())))
             .get("/api/products", ApiServer::getProducts)
             .post("/api/products", ApiServer::createProduct)
+            .put("/api/products/{id}", ApiServer::updateProduct)
             .delete("/api/products/{id}", ApiServer::deleteProduct)
+            .get("/api/clients", ApiServer::listClients)
+            .post("/api/clients", ApiServer::addClient)
+            .get("/api/invoices", ApiServer::listInvoices)
+            .post("/api/invoices", ApiServer::addInvoice)
+            .get("/api/expenses", ApiServer::listExpenses)
+            .post("/api/expenses", ApiServer::addExpense)
             .get("/api/ledger", ApiServer::getLedger)
             .get("/api/journal", ApiServer::getJournal)
             .get("/api/settings", ApiServer::getSettings)
@@ -83,6 +90,31 @@ public class ApiServer {
         }
         ctx.status(201).json(Map.of("id",id));
     }
+    private static void updateProduct(Context ctx) throws Exception {
+        String id=ctx.pathParam("id");
+        Map body=MAPPER.readValue(ctx.body(), Map.class);
+        // Merge over current row so partial updates keep existing values
+        Map<String,Object> cur=new LinkedHashMap<>();
+        try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("SELECT sku,name,barcode,retail_price,avg_cost,category,reorder_level FROM products WHERE id=?")){
+            ps.setString(1,id);
+            try(var rs=ps.executeQuery()){ if(rs.next()){ cur.put("sku",rs.getString(1)); cur.put("name",rs.getString(2)); cur.put("barcode",rs.getString(3)); cur.put("retail_price",rs.getDouble(4)); cur.put("avg_cost",rs.getDouble(5)); cur.put("category",rs.getString(6)); cur.put("reorder_level",rs.getInt(7)); } }
+        }
+        if(cur.isEmpty()){ ctx.status(404).json(Map.of("error","product not found")); return; }
+        body.forEach((k,v)->{ if(v!=null) cur.put(k.toString(),v); });
+        try(var conn=DatabaseManager.connect(); var ps=conn.prepareStatement("UPDATE products SET sku=?,name=?,barcode=?,retail_price=?,avg_cost=?,category=?,reorder_level=? WHERE id=?")){
+            ps.setString(1,(String)cur.get("sku")); ps.setString(2,(String)cur.get("name")); ps.setString(3,(String)cur.get("barcode"));
+            ps.setDouble(4,((Number)cur.get("retail_price")).doubleValue()); ps.setDouble(5,((Number)cur.get("avg_cost")).doubleValue());
+            ps.setString(6,(String)cur.get("category")); ps.setInt(7,((Number)cur.get("reorder_level")).intValue()); ps.setString(8,id);
+            ps.executeUpdate();
+        }
+        ctx.json(Map.of("updated",id));
+    }
+    private static void listClients(Context ctx) throws Exception { List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT id,name,phone,email,address,balance,created_at FROM clients ORDER BY name")){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("name",rs.getString(2)); m.put("phone",rs.getString(3)); m.put("email",rs.getString(4)); m.put("address",rs.getString(5)); m.put("balance",rs.getDouble(6)); m.put("created_at",rs.getString(7)); out.add(m); } } ctx.json(out); }
+    private static void addClient(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO clients(id,name,phone,email,address,balance) VALUES(?,?,?,?,?,?)")){ ps.setString(1,id); ps.setString(2,(String)b.get("name")); ps.setString(3,(String)b.getOrDefault("phone","")); ps.setString(4,(String)b.getOrDefault("email","")); ps.setString(5,(String)b.getOrDefault("address","")); ps.setDouble(6,b.get("balance")!=null?((Number)b.get("balance")).doubleValue():0); ps.executeUpdate(); } ctx.status(201).json(Map.of("id",id)); }
+    private static void listInvoices(Context ctx) throws Exception { List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT i.id,i.invoice_no,c.name,i.client_id,i.amount,i.due_date,i.status,i.created_at FROM invoices i LEFT JOIN clients c ON c.id=i.client_id ORDER BY i.created_at DESC LIMIT 300")){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("invoice_no",rs.getString(2)); m.put("client",rs.getString(3)); m.put("client_id",rs.getString(4)); m.put("amount",rs.getDouble(5)); m.put("due_date",rs.getString(6)); m.put("status",rs.getString(7)); m.put("created_at",rs.getString(8)); out.add(m); } } ctx.json(out); }
+    private static void addInvoice(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=UUID.randomUUID().toString(); String no=(String)b.getOrDefault("invoice_no",""); if(no==null||no.isBlank()) no="INV-"+(System.currentTimeMillis()%1000000); String clientId=(String)b.getOrDefault("client_id",""); String orderId=(String)b.getOrDefault("sales_order_id",""); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO invoices(id,invoice_no,client_id,sales_order_id,amount,due_date,status) VALUES(?,?,?,?,?,?,?)")){ ps.setString(1,id); ps.setString(2,no); if(clientId==null||clientId.isBlank()) ps.setNull(3,java.sql.Types.VARCHAR); else ps.setString(3,clientId); if(orderId==null||orderId.isBlank()) ps.setNull(4,java.sql.Types.VARCHAR); else ps.setString(4,orderId); ps.setDouble(5,b.get("amount")!=null?((Number)b.get("amount")).doubleValue():0); ps.setString(6,(String)b.getOrDefault("due_date","")); ps.setString(7,(String)b.getOrDefault("status","UNPAID")); ps.executeUpdate(); } ctx.status(201).json(Map.of("id",id,"invoice_no",no)); }
+    private static void listExpenses(Context ctx) throws Exception { List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT id,date,category,amount,account_code,payer,notes FROM expenses ORDER BY date DESC, created_at DESC LIMIT 300")){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("date",rs.getString(2)); m.put("category",rs.getString(3)); m.put("amount",rs.getDouble(4)); m.put("account_code",rs.getString(5)); m.put("payer",rs.getString(6)); m.put("notes",rs.getString(7)); out.add(m); } } ctx.json(out); }
+    private static void addExpense(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO expenses(id,date,category,amount,account_code,payer,notes) VALUES(?,?,?,?,?,?,?)")){ ps.setString(1,id); ps.setString(2,(String)b.getOrDefault("date","")); ps.setString(3,(String)b.getOrDefault("category","General")); ps.setDouble(4,b.get("amount")!=null?((Number)b.get("amount")).doubleValue():0); ps.setString(5,(String)b.getOrDefault("account_code","")); ps.setString(6,(String)b.getOrDefault("payer","")); ps.setString(7,(String)b.getOrDefault("notes","")); ps.executeUpdate(); } ctx.status(201).json(Map.of("id",id)); }
     private static void deleteProduct(Context ctx) throws Exception {
         String id=ctx.pathParam("id");
         try(var conn=DatabaseManager.connect(); var ps=conn.prepareStatement("DELETE FROM products WHERE id=?")){ ps.setString(1,id); ps.executeUpdate(); }
@@ -128,5 +160,5 @@ public class ApiServer {
     private static void addEmployee(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO employees(id,name,role,base_salary) VALUES(?,?,?,?)")){ ps.setString(1,id); ps.setString(2,(String)b.get("name")); ps.setString(3,(String)b.getOrDefault("role","STAFF")); ps.setDouble(4,((Number)b.getOrDefault("base_salary",0)).doubleValue()); ps.executeUpdate(); } ctx.status(201).json(Map.of("id",id)); }
     private static void listPayroll(Context ctx) throws Exception { int limit=200; try{ limit=Integer.parseInt(ctx.queryParam("limit")!=null?ctx.queryParam("limit"):"200"); }catch(Exception ignored){} List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT pr.id,e.name,pr.period,pr.gross,pr.deductions,pr.net,pr.notes FROM payroll_runs pr JOIN employees e ON e.id=pr.employee_id ORDER BY pr.created_at DESC LIMIT "+Math.min(limit,500))){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("employee",rs.getString(2)); m.put("period",rs.getString(3)); m.put("gross",rs.getDouble(4)); m.put("deductions",rs.getDouble(5)); m.put("net",rs.getDouble(6)); m.put("notes",rs.getString(7)); out.add(m); } } ctx.json(out); }
     private static void runPayroll(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=PayrollService.runPayroll((String)b.get("employee_id"), (String)b.get("period"), ((Number)b.get("gross")).doubleValue(), b.get("deductions")!=null?((Number)b.get("deductions")).doubleValue():0, (String)b.getOrDefault("notes","API payroll")); ctx.status(201).json(Map.of("id",id)); }
-    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","DELETE /api/products/{id}","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","GET /api/auth/users","POST /api/auth/login","GET/POST /api/payroll/employees","GET /api/payroll/runs?limit=","POST /api/payroll/run","GET /api/docs"))); }
+    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","PUT /api/products/{id}","DELETE /api/products/{id}","GET/POST /api/clients","GET/POST /api/invoices","GET/POST /api/expenses","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","GET /api/auth/users","POST /api/auth/login","GET/POST /api/payroll/employees","GET /api/payroll/runs?limit=","POST /api/payroll/run","GET /api/docs"))); }
 }
