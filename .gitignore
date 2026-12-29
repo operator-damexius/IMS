@@ -1,5 +1,8 @@
 # Live business data - never commit (database, logs, receipts, reports, backups)
 data/
+target/
+test_pos.db
+DAMEX_POS_ACCESS_AND_CREDENTIALS.pdf
 
 # Temp build artifacts
 *.tmp.jar
