@@ -80,7 +80,24 @@ function setBusy(btn, busy, busyLabel = 'Saving…') {
 
 /* ---------- Dialogs: login + new product ---------- */
 const loginDialog = $('#loginDialog');
-$('#operatorBadge').addEventListener('click', () => { loginDialog.showModal(); $('#loginError').textContent = ''; });
+function showSignedIn(user) {
+  currentUser = user;
+  $('#operatorName').textContent = user.username || 'Signed in';
+  $('#operatorAvatar').textContent = (user.username || '?')[0].toUpperCase();
+}
+$('#operatorBadge').addEventListener('click', () => {
+  if (currentUser) {
+    if (confirm(`Signed in as ${currentUser.username} [${currentUser.role || ''}]. Sign out?`)) {
+      currentUser = null;
+      localStorage.removeItem('ims-user');
+      $('#operatorName').textContent = 'Not signed in';
+      $('#operatorAvatar').textContent = '?';
+      toast('Signed out.');
+    }
+    return;
+  }
+  loginDialog.showModal(); $('#loginError').textContent = '';
+});
 $('#loginCancel').addEventListener('click', () => loginDialog.close());
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -88,8 +105,8 @@ $('#loginForm').addEventListener('submit', async e => {
   try {
     const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: f.get('username'), password: f.get('password') }) });
     currentUser = r.user || r;
-    $('#operatorName').textContent = currentUser.username || 'Signed in';
-    $('#operatorAvatar').textContent = (currentUser.username || '?')[0].toUpperCase();
+    try { localStorage.setItem('ims-user', JSON.stringify(currentUser)); } catch {}
+    showSignedIn(currentUser);
     loginDialog.close(); toast(`Signed in as ${currentUser.username || 'user'}.`);
   } catch (err) { $('#loginError').textContent = 'Sign-in failed: ' + err.message; }
 });
@@ -107,6 +124,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('#emptyAddProduct')) showProfileCreate();
 });
 (async function init() {
+  // Restore a previous sign-in (persisted in this browser) so refresh keeps you signed in
+  try {
+    const saved = JSON.parse(localStorage.getItem('ims-user') || 'null');
+    if (saved && saved.username) showSignedIn(saved);
+  } catch {}
   // Show layout-shaped skeletons immediately (never a blank screen)
   $('#productsTable tbody').innerHTML = skeletonRows(9);
   $('#ledgerTable tbody').innerHTML = skeletonRows(5);
