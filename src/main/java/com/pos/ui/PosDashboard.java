@@ -20,6 +20,7 @@ import com.pos.ui.panels.JournalPanel;
 import com.pos.ui.panels.ProductionPanel;
 
 import javax.swing.*;
+import javax.imageio.ImageIO;
 import javax.swing.border.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -74,6 +75,7 @@ public class PosDashboard extends JFrame {
     public PosDashboard() {
         if (!showLogin()) System.exit(0);
         setTitle("I.M.S - MANUFACTURING TERMINAL | portable-pos | USER: " + currentUser.username + " [" + currentUser.role + "]");
+        try { java.io.InputStream is = getClass().getResourceAsStream("/logo.png"); if (is != null) setIconImage(ImageIO.read(is)); } catch (Exception ignored) {}
 
         // BOOKLET §3: designed for 1440x900, resizable down to 1024x600
         try{

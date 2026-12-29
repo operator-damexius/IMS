@@ -1,5 +1,6 @@
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
@@ -31,6 +32,7 @@ public class Keygen {
         }
         try{ UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); }catch(Throwable ignored){}
         JFrame f = new JFrame("I.M.S Seller Keygen (KEEP PRIVATE)");
+        try { java.io.InputStream is = Keygen.class.getResourceAsStream("/logo.png"); if (is != null) f.setIconImage(ImageIO.read(is)); } catch (Exception ignored) {}
         f.setSize(520, 500); f.setLocationRelativeTo(null); f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         f.setLayout(new BorderLayout(0,0)); f.getContentPane().setBackground(Color.WHITE);
         JPanel header=new JPanel(new BorderLayout(0,4)); header.setBackground(NAVY_DARK); header.setBorder(new EmptyBorder(18,20,16,20));
