@@ -875,7 +875,7 @@ public class PosDashboard extends JFrame {
             List<String> names=new ArrayList<>(); for(int i=0;i<cartTableModel.getRowCount();i++) names.add((String)cartTableModel.getValueAt(i,0));
             String pay=(String)paymentCombo.getSelectedItem();
             String previewNote = "true".equals(DatabaseManager.getSetting("pdf_include_note","true")) ? notesArea.getText() : "";
-            File pdf = PdfReceiptService.generateReceiptPdf(DatabaseManager.getSetting("store_name","I.M.S"), "PREVIEW-"+System.currentTimeMillis(), new ArrayList<>(cartItems), names, subtotal, tax, discount, total, pay, previewNote);
+            File pdf = PdfReceiptService.generateReceiptPdf(DatabaseManager.getSetting("store_name","I.M.S"), "PREVIEW-"+System.currentTimeMillis(), new ArrayList<>(cartItems), names, subtotal, tax, discount, total, pay, previewNote, currentUser == null ? "CASHIER-01" : currentUser.username);
             PdfReceiptService.openPdf(pdf);
             JOptionPane.showMessageDialog(this,"PDF preview:\n"+pdf.getAbsolutePath());
         }catch(Exception e){ com.pos.core.AppLogger.error("PDF", "Preview failed", e); JOptionPane.showMessageDialog(this,"PDF preview failed: "+e.getMessage());}
@@ -902,7 +902,7 @@ public class PosDashboard extends JFrame {
             byte[] receiptBytes=PrinterService.buildReceiptDetailed(DatabaseManager.getSetting("store_name","I.M.S"), receiptNo, lines, subtotal, tax, discount, total);
             PrinterService.printDetailedToPort(port, receiptBytes, pay);
             List<String> names=new ArrayList<>(); for(int i=0;i<cartTableModel.getRowCount();i++) names.add((String)cartTableModel.getValueAt(i,0));
-            File pdfFile = PdfReceiptService.generateReceiptPdf(DatabaseManager.getSetting("store_name","I.M.S"), receiptNo, copy, names, subtotal, tax, discount, total, pay, notes);
+            File pdfFile = PdfReceiptService.generateReceiptPdf(DatabaseManager.getSetting("store_name","I.M.S"), receiptNo, copy, names, subtotal, tax, discount, total, pay, notes, currentUser == null ? "CASHIER-01" : currentUser.username);
             hmiPanel.setMode("RUN");
             AuthService.log(currentUser.id, "CHECKOUT", receiptNo+" total "+total);
             com.pos.core.AppLogger.info("SALES", "Checkout "+receiptNo+" total "+total);
@@ -1037,7 +1037,7 @@ public class PosDashboard extends JFrame {
         pdfP.add(styledLabel("BODY FONT SIZE",NAVY_DARK)); pdfP.add(bodyFontF);
         pdfP.add(styledLabel("TABLE WIDTHS (4 nums)",NAVY_DARK)); pdfP.add(widthsF);
         pdfP.add(styledLabel("FOOTER TEXT",NAVY_DARK)); pdfP.add(new JScrollPane(pdfFooterA));
-        JButton previewBtn=createSecondaryButton("PREVIEW SAMPLE PDF"); previewBtn.addActionListener(e->{ try{ java.util.List<SalesService.CartItem> sample=java.util.Arrays.asList(new SalesService.CartItem("sample",1,10.00,5.00,0)); java.util.List<String> names=java.util.Arrays.asList("Sample Product"); File f=com.pos.core.PdfReceiptService.generateReceiptPdf(DatabaseManager.getSetting("store_name","I.M.S"), "PREVIEW-"+System.currentTimeMillis(), sample, names, 10,0,0,10,"CASH","Preview from typesetting editor"); com.pos.core.PdfReceiptService.openPdf(f); }catch(Exception ex){ JOptionPane.showMessageDialog(dlg, ex.getMessage()); }}); pdfP.add(previewBtn);
+        JButton previewBtn=createSecondaryButton("PREVIEW SAMPLE PDF"); previewBtn.addActionListener(e->{ try{ java.util.List<SalesService.CartItem> sample=java.util.Arrays.asList(new SalesService.CartItem("sample",1,10.00,5.00,0)); java.util.List<String> names=java.util.Arrays.asList("Sample Product"); File f=com.pos.core.PdfReceiptService.generateReceiptPdf(DatabaseManager.getSetting("store_name","I.M.S"), "PREVIEW-"+System.currentTimeMillis(), sample, names, 10,0,0,10,"CASH","Preview from typesetting editor", currentUser == null ? "CASHIER-01" : currentUser.username); com.pos.core.PdfReceiptService.openPdf(f); }catch(Exception ex){ JOptionPane.showMessageDialog(dlg, ex.getMessage()); }}); pdfP.add(previewBtn);
         pdfP.add(new JLabel("Widths: e.g. 3.5,1,1.5,1.5"));
         tabs.addTab("PDF Layout", pdfP);
         dlg.add(tabs, BorderLayout.CENTER);
