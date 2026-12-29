@@ -20,8 +20,10 @@ if "%~1"=="--api" (
 )
 
 REM --- Web app mode (default) ---
-REM Backend API + Swing shell (Swing window may appear; the web UI is the official interface)
-start "" "%ROOT%IMS\IMS.exe" --api=8080
+REM Backend API + Swing shell. The Java app always opens its desktop login
+REM window (even with --api), so start it minimized: the web UI is the
+REM official interface, the desktop window just keeps the API alive.
+start "IMS Backend" /min "%ROOT%IMS\IMS.exe" --api=8080
 
 REM Frontend static server. Requires Python 3 (python.org). If the port is
 REM already serving I.M.S., python exits immediately and the browser reuses it.
