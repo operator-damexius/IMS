@@ -36,13 +36,13 @@ public class CatalogPanel extends JPanel {
         // BARCODE/SCALE row - aligned FlowLayout with fixed heights
         hwPanel=new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4)); hwPanel.setBackground(UiTheme.CARD_BG); hwPanel.setBorder(new MatteBorder(1,0,0,0, UiTheme.BORDER_BLUE));
         hwPanel.add(UiFactory.styledLabel("BARCODE SCAN", UiTheme.TEXT_DARK));
-        barcodeField=new JTextField(14); barcodeField.setFont(UiTheme.fontMain(Font.PLAIN,11)); barcodeField.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(4,7,4,7))); barcodeField.setBackground(new Color(255,255,220)); barcodeField.setPreferredSize(new Dimension(160,30));
+        barcodeField=new JTextField(14); barcodeField.setFont(UiTheme.fontMain(Font.PLAIN,11)); barcodeField.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(4,7,4,7))); barcodeField.setBackground(new Color(255,255,220)); barcodeField.setPreferredSize(new Dimension(160,UiTheme.BTN_H));
         if(onScan!=null) barcodeField.addActionListener(e->onScan.run());
         hwPanel.add(barcodeField);
-        Dimension scanBtnSize=new Dimension(130,30);
+        Dimension scanBtnSize=new Dimension(130,UiTheme.BTN_H);
         JButton scanBtn=UiFactory.createSecondaryButton("SCAN -> CART"); scanBtn.setPreferredSize(scanBtnSize); scanBtn.setMinimumSize(scanBtnSize); scanBtn.setMaximumSize(scanBtnSize); if(onScan!=null) scanBtn.addActionListener(e->onScan.run()); hwPanel.add(scanBtn);
         hwPanel.add(UiFactory.styledLabel("SCALE KG", UiTheme.TEXT_DARK));
-        scaleField=new JTextField("1.0",5); scaleField.setFont(UiTheme.fontMain(Font.PLAIN,11)); scaleField.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(4,7,4,7))); scaleField.setBackground(Color.WHITE); scaleField.setPreferredSize(new Dimension(70,30)); hwPanel.add(scaleField);
+        scaleField=new JTextField("1.0",5); scaleField.setFont(UiTheme.fontMain(Font.PLAIN,11)); scaleField.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(4,7,4,7))); scaleField.setBackground(Color.WHITE); scaleField.setPreferredSize(new Dimension(70,UiTheme.BTN_H)); hwPanel.add(scaleField);
         JButton scaleBtn=UiFactory.createGhostButton("READ SCALE"); scaleBtn.setPreferredSize(scanBtnSize); scaleBtn.setMinimumSize(scanBtnSize); scaleBtn.setMaximumSize(scanBtnSize); if(onScale!=null) scaleBtn.addActionListener(e->onScale.run()); hwPanel.add(scaleBtn);
         JLabel weightHint=new JLabel("USE WEIGHT FOR QTY"); weightHint.setFont(UiTheme.fontMain(Font.PLAIN,9)); weightHint.setForeground(new Color(100,100,100)); hwPanel.add(weightHint);
         // Category chips
@@ -50,7 +50,7 @@ public class CatalogPanel extends JPanel {
         JPanel north=new JPanel(new BorderLayout(0,0)); north.setBackground(UiTheme.CARD_BG); north.add(searchPanel, BorderLayout.NORTH); north.add(categoryPanel, BorderLayout.CENTER); north.add(hwPanel, BorderLayout.SOUTH);
         // Table with aligned columns and custom renderer
         model=new DefaultTableModel(new String[]{"ID","SKU","NAME","PRICE","AVG COST","STOCK","CATEGORY","REORDER"},0){ public boolean isCellEditable(int r,int c){return false;}};
-        table=new JTable(model); table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); table.setRowHeight(24);
+        table=new JTable(model); table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); table.setRowHeight(32);
         table.getColumnModel().getColumn(0).setMinWidth(0); table.getColumnModel().getColumn(0).setMaxWidth(0);
         table.getColumnModel().getColumn(7).setMinWidth(0); table.getColumnModel().getColumn(7).setMaxWidth(0);
         table.getColumnModel().getColumn(1).setPreferredWidth(90); table.getColumnModel().getColumn(2).setPreferredWidth(200);
@@ -61,7 +61,7 @@ public class CatalogPanel extends JPanel {
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer(){
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c){
                 Component comp=super.getTableCellRendererComponent(t,v,sel,foc,r,c);
-                setHorizontalAlignment(c>=3?CENTER:LEFT); setFont(UiTheme.fontMain(Font.PLAIN,11));
+                setHorizontalAlignment((c>=2&&c<=4)?RIGHT:(c==5?CENTER:LEFT)); setFont(UiTheme.fontMain(Font.PLAIN,11));
                 if(!sel){
                     double stock=((Number)t.getModel().getValueAt(t.convertRowIndexToModel(r),5)).doubleValue();
                     int reorder=((Number)t.getModel().getValueAt(t.convertRowIndexToModel(r),7)).intValue();
@@ -77,7 +77,7 @@ public class CatalogPanel extends JPanel {
         add(center, BorderLayout.CENTER);
         // Bottom buttons - compact 110x28 wrap so right panel keeps space
         catBtns=new JPanel(new FlowLayout(FlowLayout.LEFT,4,4)); catBtns.setBackground(UiTheme.CARD_BG); catBtns.setBorder(new MatteBorder(1,0,0,0,UiTheme.BORDER_BLUE));
-        Dimension catBtnSize=new Dimension(110,28);
+        Dimension catBtnSize=new Dimension(116,UiTheme.BTN_H);
         JButton addBtn=UiFactory.createPrimaryButton("+ ADD [F2]", UiTheme.NAVY); addBtn.setPreferredSize(catBtnSize); addBtn.setMinimumSize(catBtnSize); addBtn.setMaximumSize(catBtnSize); if(onAdd!=null) addBtn.addActionListener(e->onAdd.run()); catBtns.add(addBtn);
         JButton editBtn=UiFactory.createSecondaryButton("EDIT [F3]"); editBtn.setPreferredSize(catBtnSize); editBtn.setMinimumSize(catBtnSize); editBtn.setMaximumSize(catBtnSize); if(onEdit!=null) editBtn.addActionListener(e->onEdit.run()); catBtns.add(editBtn);
         JButton stockInBtn=UiFactory.createSecondaryButton("STOCK IN [F4]"); stockInBtn.setPreferredSize(catBtnSize); stockInBtn.setMinimumSize(catBtnSize); stockInBtn.setMaximumSize(catBtnSize); if(onStockIn!=null) stockInBtn.addActionListener(e->onStockIn.run()); catBtns.add(stockInBtn);
@@ -85,7 +85,7 @@ public class CatalogPanel extends JPanel {
         JButton adjBtn=UiFactory.createSecondaryButton("ADJUSTMENT"); adjBtn.setPreferredSize(catBtnSize); adjBtn.setMinimumSize(catBtnSize); adjBtn.setMaximumSize(catBtnSize); if(onAdjust!=null) adjBtn.addActionListener(e->onAdjust.run()); catBtns.add(adjBtn);
         JButton delBtn=UiFactory.createPrimaryButton("DELETE", new Color(200,60,60)); delBtn.setForeground(Color.WHITE); delBtn.setPreferredSize(catBtnSize); delBtn.setMinimumSize(catBtnSize); delBtn.setMaximumSize(catBtnSize); if(onDelete!=null) delBtn.addActionListener(e->onDelete.run()); catBtns.add(delBtn);
         JButton refBtn=UiFactory.createGhostButton("REFRESH"); refBtn.setPreferredSize(catBtnSize); refBtn.setMinimumSize(catBtnSize); refBtn.setMaximumSize(catBtnSize); if(onRefresh!=null) refBtn.addActionListener(e->onRefresh.run()); catBtns.add(refBtn);
-        stockLabel=new JLabel("STOCK: --"); stockLabel.setFont(UiTheme.fontMain(Font.BOLD,10)); stockLabel.setForeground(UiTheme.NAVY); stockLabel.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(3,9,3,9))); stockLabel.setOpaque(true); stockLabel.setBackground(UiTheme.LIGHT_BLUE); stockLabel.setPreferredSize(new Dimension(130,28)); stockLabel.setHorizontalAlignment(SwingConstants.CENTER); catBtns.add(stockLabel);
+        stockLabel=new JLabel("STOCK: --"); stockLabel.setFont(UiTheme.fontMain(Font.BOLD,10)); stockLabel.setForeground(UiTheme.NAVY); stockLabel.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(3,9,3,9))); stockLabel.setOpaque(true); stockLabel.setBackground(UiTheme.LIGHT_BLUE); stockLabel.setPreferredSize(new Dimension(130,UiTheme.BTN_H)); stockLabel.setHorizontalAlignment(SwingConstants.CENTER); catBtns.add(stockLabel);
         add(catBtns, BorderLayout.SOUTH);
         setMinimumSize(new Dimension(420,0)); setPreferredSize(new Dimension(480,0));
     }

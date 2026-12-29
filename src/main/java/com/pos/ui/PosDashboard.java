@@ -112,7 +112,7 @@ public class PosDashboard extends JFrame {
         dbStatusLabel.setToolTipText(dataDir != null ? new File(dataDir, "pos_erp.db").getAbsolutePath() : "data/pos_erp.db");
         headerRight.add(dbStatusLabel); headerRight.add(Box.createHorizontalStrut(6));
         // FIX: header buttons aligned + same size (uniform 136x30 for every header button)
-        Dimension hdrBtnSize = new Dimension(136, BTN_H);
+        Dimension hdrBtnSize = new Dimension(118, BTN_H); // 9 buttons + labels must fit 1440px without clipping
         java.util.List<JButton> hdrBtns = new java.util.ArrayList<>();
         for (String[] b : new String[][]{{"Z-REPORT","z"},{"BACKUP","backup"},{"EXPORT CSV","export"},{"SETTINGS","settings"}}){
             JButton btn=createHeaderButton(b[0]); String act=b[1];
@@ -142,7 +142,7 @@ public class PosDashboard extends JFrame {
         pwdBtn.setPreferredSize(hdrBtnSize); pwdBtn.setMinimumSize(hdrBtnSize); pwdBtn.setMaximumSize(hdrBtnSize);
         pwdBtn.addActionListener(e -> changeMyPassword());
         headerRight.add(pwdBtn);
-        JButton fsBtn = createHeaderButton("FULLSCREEN [F11]");
+        JButton fsBtn = createHeaderButton("FULLSCREEN"); fsBtn.setToolTipText("Toggle fullscreen [F11]");
         fsBtn.setPreferredSize(hdrBtnSize); fsBtn.setMinimumSize(hdrBtnSize); fsBtn.setMaximumSize(hdrBtnSize);
         fsBtn.addActionListener(e -> toggleFullscreen());
         headerRight.add(fsBtn);
