@@ -97,4 +97,5 @@ async function loadLedger() {
     <td>${escapeHtml(l.notes || '—')}</td></tr>`;
   }).join('')
     : '<tr><td colspan="5" class="empty-cell">No ledger movements yet.</td></tr>';
+  animateRows(tb);
 }

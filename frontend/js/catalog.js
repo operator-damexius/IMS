@@ -32,6 +32,7 @@ function renderProducts() {
       : `<tr><td colspan="9" class="empty-cell">No products yet. <button class="btn btn-primary" type="button" id="emptyAddProduct">+ Add your first product</button></td></tr>`;
   $('#invCount').textContent = `${rows.length} of ${cachedProducts.length} products`;
   updateAlerts();
+  animateRows(tb);
 }
 function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 

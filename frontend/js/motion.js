@@ -30,6 +30,26 @@ function animateViewIn(viewEl) {
     { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out', stagger: 0.04, overwrite: 'auto', clearProps: 'transform' });
 }
 
+/* Project-wide GSAP defaults (gsap-core best practice) */
+if (IMS_GSAP) IMS_GSAP.defaults({ duration: 0.45, ease: 'power2.out' });
+
+/* Table rows: subtle stagger on fresh data (first 12 rows only — gsap-performance) */
+function animateRows(tbody) {
+  if (!IMS_GSAP || !tbody) return;
+  const rows = tbody.querySelectorAll(':scope > tr');
+  if (!rows.length || rows.length > 40) return;
+  IMS_GSAP.fromTo(rows,
+    { autoAlpha: 0, y: 4 },
+    { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out', stagger: { each: 0.03, from: 'start' }, overwrite: 'auto', clearProps: 'transform' });
+}
+
+/* Nav press feedback: quick scale pulse answering the click (transform only) */
+document.addEventListener('click', e => {
+  const btn = e.target.closest?.('.nav-item');
+  if (!btn || !IMS_GSAP) return;
+  IMS_GSAP.fromTo(btn, { scale: 0.96 }, { scale: 1, duration: 0.25, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform' });
+});
+
 /* Dialog entrance: wrap showModal once, animate scale/opacity after open */
 (function installDialogMotion() {
   const proto = HTMLDialogElement.prototype;
@@ -44,5 +64,24 @@ function animateViewIn(viewEl) {
       }
     };
     proto.showModal.__imsWrapped = true;
+  }
+  // Exit animation: wrap close() once — fade/scale out 150ms, then really close.
+  // (Esc/backdrop native close bypasses this and simply closes instantly.)
+  if (!proto.close.__imsWrapped) {
+    const origClose = proto.close;
+    proto.close = function () {
+      if (!IMS_GSAP || !this.open) { return origClose.call(this); }
+      if (this.__imsClosing) return;
+      this.__imsClosing = true;
+      IMS_GSAP.to(this, {
+        autoAlpha: 0, scale: 0.97, duration: 0.15, ease: 'power2.in', overwrite: 'auto',
+        onComplete: () => {
+          this.__imsClosing = false;
+          IMS_GSAP.set(this, { clearProps: 'opacity,visibility,transform' });
+          origClose.call(this);
+        },
+      });
+    };
+    proto.close.__imsWrapped = true;
   }
 })();
