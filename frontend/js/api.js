@@ -14,7 +14,23 @@ let cachedLedger = [];
 let currentUser = null;
 
 async function api(path, opts = {}) {
-  const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  let token = null;
+  try { token = localStorage.getItem('ims-token'); } catch {}
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(API + path, { ...opts, headers });
+  if (res.status === 401 && !path.includes('/auth/login')) {
+    // Session missing/expired: clear it and send the user back to sign-in (absolute auth)
+    try { localStorage.removeItem('ims-user'); localStorage.removeItem('ims-token'); } catch {}
+    const nameEl = document.querySelector('#operatorName');
+    if (nameEl) nameEl.textContent = 'Not signed in';
+    const av = document.querySelector('#operatorAvatar');
+    if (av) av.textContent = '?';
+    if (typeof toast === 'function') toast('Session expired — please sign in again.');
+    const dlg = document.querySelector('#loginDialog');
+    if (dlg && !dlg.open) { try { dlg.showModal(); } catch {} }
+    throw new Error('Unauthorized — sign-in required');
+  }
   if (!res.ok) throw new Error((await res.text().catch(() => '')) || res.statusText);
   const text = await res.text();
   return text ? JSON.parse(text) : {};

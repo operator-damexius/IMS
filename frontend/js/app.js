@@ -89,14 +89,17 @@ $('#operatorBadge').addEventListener('click', () => {
   if (currentUser) {
     if (confirm(`Signed in as ${currentUser.username} [${currentUser.role || ''}]. Sign out?`)) {
       currentUser = null;
-      localStorage.removeItem('ims-user');
+      api('/api/auth/logout', { method: 'POST', body: '{}' }).catch(() => {}); // before clearing token
+      try { localStorage.removeItem('ims-user'); localStorage.removeItem('ims-token'); } catch {}
       $('#operatorName').textContent = 'Not signed in';
       $('#operatorAvatar').textContent = '?';
       toast('Signed out.');
+      setTimeout(() => location.reload(), 350);
     }
     return;
   }
-  loginDialog.showModal(); $('#loginError').textContent = '';
+  if (!loginDialog.open) loginDialog.showModal(); // 401 interceptor may have beaten us to it
+  $('#loginError').textContent = '';
 });
 $('#loginCancel').addEventListener('click', () => loginDialog.close());
 $('#loginForm').addEventListener('submit', async e => {
@@ -105,9 +108,13 @@ $('#loginForm').addEventListener('submit', async e => {
   try {
     const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: f.get('username'), password: f.get('password') }) });
     currentUser = r.user || r;
-    try { localStorage.setItem('ims-user', JSON.stringify(currentUser)); } catch {}
+    try {
+      localStorage.setItem('ims-user', JSON.stringify(currentUser));
+      if (r.token) localStorage.setItem('ims-token', r.token);
+    } catch {}
     showSignedIn(currentUser);
     loginDialog.close(); toast(`Signed in as ${currentUser.username || 'user'}.`);
+    await loadProducts(); await loadLedger(); renderProducts(); renderDashboard(); renderPos();
   } catch (err) { $('#loginError').textContent = 'Sign-in failed: ' + err.message; }
 });
 /* Product creation/profile lives in js/profile.js (Product Profile tab) */
@@ -129,6 +136,15 @@ document.addEventListener('click', e => {
     const saved = JSON.parse(localStorage.getItem('ims-user') || 'null');
     if (saved && saved.username) showSignedIn(saved);
   } catch {}
+  // Validate the restored session against the backend; drop it if the token died (e.g. restart)
+  if (currentUser) {
+    api('/api/auth/me').then(() => {}).catch(() => {
+      currentUser = null;
+      try { localStorage.removeItem('ims-user'); localStorage.removeItem('ims-token'); } catch {}
+      const n = $('#operatorName'); if (n) n.textContent = 'Not signed in';
+      const a = $('#operatorAvatar'); if (a) a.textContent = '?';
+    });
+  }
   // Show layout-shaped skeletons immediately (never a blank screen)
   $('#productsTable tbody').innerHTML = skeletonRows(9);
   $('#ledgerTable tbody').innerHTML = skeletonRows(5);
