@@ -1,5 +1,7 @@
 package com.pos.ui;
 
+import static com.pos.ui.UiTheme.*;
+
 import com.pos.core.AuthService;
 import com.pos.core.BackupService;
 import com.pos.core.CleanupService;
@@ -32,20 +34,7 @@ import java.util.UUID;
 
 public class PosDashboard extends JFrame {
 
-    private static final Color NAVY_DARK   = new Color(10, 38, 71);
-    private static final Color NAVY        = new Color(20, 66, 114);
-    private static final Color NAVY_LIGHT  = new Color(32, 83, 117);
-    private static final Color BLUE_MID    = new Color(44, 116, 179);
-    private static final Color LIGHT_BLUE  = new Color(232, 244, 255);
-    private static final Color LIGHT_BG    = new Color(240, 247, 255);
-    private static final Color CARD_BG     = Color.WHITE;
-    private static final Color BORDER_BLUE = new Color(184, 212, 240);
-    private static final Color TEXT_DARK   = new Color(15, 30, 55);
-    private static final Color SUCCESS     = new Color(16, 120, 80);
-    private static final Color WARN_BG     = new Color(255, 235, 230);
-    private static final Color WARN_FG     = new Color(160, 40, 20);
 
-    private static final String FONT_MAIN = "Consolas";
 
     private AuthService.User currentUser;
     private HmiStatusPanel hmiPanel;
@@ -123,7 +112,7 @@ public class PosDashboard extends JFrame {
         dbStatusLabel.setToolTipText(dataDir != null ? new File(dataDir, "pos_erp.db").getAbsolutePath() : "data/pos_erp.db");
         headerRight.add(dbStatusLabel); headerRight.add(Box.createHorizontalStrut(6));
         // FIX: header buttons aligned + same size (uniform 136x30 for every header button)
-        Dimension hdrBtnSize = new Dimension(136, 30);
+        Dimension hdrBtnSize = new Dimension(136, BTN_H);
         java.util.List<JButton> hdrBtns = new java.util.ArrayList<>();
         for (String[] b : new String[][]{{"Z-REPORT","z"},{"BACKUP","backup"},{"EXPORT CSV","export"},{"SETTINGS","settings"}}){
             JButton btn=createHeaderButton(b[0]); String act=b[1];
@@ -215,7 +204,7 @@ public class PosDashboard extends JFrame {
         // Keep existing ledger refresh/export buttons wired to delegate loadLedger()
         JPanel ledgerCard = ledgerPanel; // alias for tab
         JPanel ledgerBtns = new JPanel(new FlowLayout(FlowLayout.LEFT,6,5)); ledgerBtns.setBackground(CARD_BG); ledgerBtns.setBorder(new MatteBorder(1,0,0,0, BORDER_BLUE));
-        Dimension refreshBtnSize = new Dimension(130, 30);
+        Dimension refreshBtnSize = new Dimension(130, BTN_H);
         JButton ledgerRefresh = createSecondaryButton("REFRESH [F9]"); ledgerRefresh.setPreferredSize(refreshBtnSize); ledgerRefresh.setMinimumSize(refreshBtnSize); ledgerRefresh.setMaximumSize(refreshBtnSize); ledgerRefresh.addActionListener(e -> withProgress("LEDGER","Loading ledger...", d-> loadLedger())); ledgerBtns.add(ledgerRefresh);
         JButton ledgerExport = createGhostButton("EXPORT CSV"); ledgerExport.setPreferredSize(refreshBtnSize); ledgerExport.setMinimumSize(refreshBtnSize); ledgerExport.setMaximumSize(refreshBtnSize); ledgerExport.addActionListener(e -> withProgress("EXPORT","Exporting...", d-> doExport())); ledgerBtns.add(ledgerExport);
         JButton ledgerView = createPrimaryButton("VIEW PROFILE", NAVY); ledgerView.setPreferredSize(refreshBtnSize); ledgerView.setMinimumSize(refreshBtnSize); ledgerView.setMaximumSize(refreshBtnSize); ledgerView.addActionListener(e -> showLedgerProfile()); ledgerBtns.add(ledgerView);

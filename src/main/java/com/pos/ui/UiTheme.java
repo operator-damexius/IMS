@@ -49,6 +49,8 @@ public final class UiTheme {
     public static final int TOPBAR_H  = 52;
     public static final int ROW_H     = 38;
     public static final int ARC       = 8;   // corner radius (cards/inputs/buttons)
+    public static final int BTN_H     = 36;  // standard button height (Fitts: generous target, still dense-tool friendly)
+    public static final int BTN_H_SM  = 32;  // compact/secondary actions
 
     // --- Type: Segoe UI everywhere; monospace only for codes/numbers via fontMono ---
     public static final String FONT_MAIN = "Segoe UI";

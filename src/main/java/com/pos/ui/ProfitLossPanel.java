@@ -1,5 +1,7 @@
 package com.pos.ui;
 
+import static com.pos.ui.UiTheme.*;
+
 import com.pos.core.DatabaseManager;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.JFreeChart;
@@ -13,10 +15,6 @@ import java.awt.*;
 import java.sql.*;
 
 public class ProfitLossPanel extends JPanel {
-    private static final Color NAVY_DARK = new Color(10,38,71);
-    private static final Color NAVY = new Color(20,66,114);
-    private static final Color LIGHT_BLUE = new Color(232,244,255);
-    private static final Color BORDER_BLUE = new Color(184,212,240);
     private String period = "30d";
     private JComboBox<String> periodBox;
 

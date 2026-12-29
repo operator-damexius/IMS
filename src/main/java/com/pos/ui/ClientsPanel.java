@@ -1,5 +1,7 @@
 package com.pos.ui;
 
+import static com.pos.ui.UiTheme.*;
+
 import com.pos.core.DatabaseManager;
 import javax.swing.*;
 import javax.swing.border.*;
@@ -9,10 +11,6 @@ import java.sql.*;
 import java.util.UUID;
 
 public class ClientsPanel extends JPanel {
-    private static final Color NAVY_DARK = new Color(10,38,71);
-    private static final Color NAVY = new Color(20,66,114);
-    private static final Color LIGHT_BLUE = new Color(232,244,255);
-    private static final Color BORDER_BLUE = new Color(184,212,240);
     private DefaultTableModel model;
     private JTable table;
 
