@@ -20,15 +20,21 @@ async function api(path, opts = {}) {
   if (token) headers.Authorization = 'Bearer ' + token;
   const res = await fetch(API + path, { ...opts, headers });
   if (res.status === 401 && !path.includes('/auth/login')) {
-    // Session missing/expired: clear it and send the user back to sign-in (absolute auth)
+    // Session missing/expired: clear it and send the user back to sign-in (absolute auth).
+    // Only call it "expired" if there WAS a session; first-ever visit just needs sign-in.
+    let hadSession = false;
+    try { hadSession = !!localStorage.getItem('ims-token'); } catch {}
     try { localStorage.removeItem('ims-user'); localStorage.removeItem('ims-token'); } catch {}
     const nameEl = document.querySelector('#operatorName');
     if (nameEl) nameEl.textContent = 'Not signed in';
     const av = document.querySelector('#operatorAvatar');
     if (av) av.textContent = '?';
-    if (typeof toast === 'function') toast('Session expired — please sign in again.');
-    const dlg = document.querySelector('#loginDialog');
-    if (dlg && !dlg.open) { try { dlg.showModal(); } catch {} }
+    if (hadSession && typeof toast === 'function') toast('Session expired — please sign in again.');
+    if (typeof showLoginScreen === 'function') showLoginScreen();
+    else {
+      const dlg = document.querySelector('#loginDialog');
+      if (dlg && !dlg.open) { try { dlg.showModal(); } catch {} }
+    }
     throw new Error('Unauthorized — sign-in required');
   }
   if (!res.ok) throw new Error((await res.text().catch(() => '')) || res.statusText);

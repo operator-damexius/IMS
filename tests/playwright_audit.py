@@ -29,14 +29,11 @@ with sync_playwright() as p:
     page.goto('http://localhost:5500/')
     page.wait_for_load_state('networkidle')
     page.wait_for_timeout(800)
-    # API requires a token now: sign in through the UI first
-    if page.locator('#operatorName').inner_text() == 'Not signed in':
-        if not page.locator('#loginDialog').evaluate('d => d.open'):
-            page.click('#operatorBadge')
-            page.wait_for_timeout(500)
-        page.fill('#loginForm [name="username"]', 'operator')
-        page.fill('#loginForm [name="password"]', 'op123')
-        page.click('#loginForm [type="submit"]')
+    # API requires a token now: sign in through the login screen (#/login) first
+    if page.locator('#loginScreen').is_visible():
+        page.fill('#loginScreenForm [name="username"]', 'operator')
+        page.fill('#loginScreenForm [name="password"]', 'op123')
+        page.click('#loginScreenSubmit')
         page.wait_for_timeout(1800)
     print('signed in as:', page.locator('#operatorName').inner_text())
 
@@ -85,14 +82,14 @@ with sync_playwright() as p:
     print('Journal rows:', page.locator('#journalTable tbody tr').count())
     page.screenshot(path=f'{OUT}/05-reports-1440.png', full_page=True)
 
-    # Login dialog open/cancel (sign out first so the badge opens login, not the confirm)
+    # Login route: clearing the session + reload must land on the login screen
     page.evaluate("() => { localStorage.removeItem('ims-user'); localStorage.removeItem('ims-token'); }")
-    page.reload(); page.wait_for_load_state('networkidle'); page.wait_for_timeout(1200)
-    page.click('#operatorBadge')
-    page.wait_for_timeout(400)
-    print('Login dialog open:', page.locator('#loginDialog').evaluate('d => d.open'))
-    page.click('#loginCancel')
-    page.wait_for_timeout(400)
+    page.reload(); page.wait_for_load_state('networkidle'); page.wait_for_timeout(1500)
+    print('Login screen after session clear:', page.locator('#loginScreen').is_visible(), '| url:', pg.url if False else page.url)
+    page.fill('#loginScreenForm [name="username"]', 'operator')
+    page.fill('#loginScreenForm [name="password"]', 'op123')
+    page.click('#loginScreenSubmit')
+    page.wait_for_timeout(1500)
 
     # All remaining screens render without errors
     for view, table in [('staging', '#stagingTable'), ('production', '#prodTable'),

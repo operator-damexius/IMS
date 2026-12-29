@@ -85,6 +85,42 @@ function showSignedIn(user) {
   $('#operatorName').textContent = user.username || 'Signed in';
   $('#operatorAvatar').textContent = (user.username || '?')[0].toUpperCase();
 }
+
+/* Login route/screen (#/login): the app shell stays hidden until auth succeeds */
+function showLoginScreen() {
+  const screen = $('#loginScreen'), app = document.querySelector('.app');
+  if (screen) screen.hidden = false;
+  if (app) app.hidden = true;
+  try { history.replaceState(null, '', '#/login'); } catch {}
+  setTimeout(() => $('#loginScreenForm [name="username"]')?.focus(), 30);
+}
+function hideLoginScreen() {
+  const screen = $('#loginScreen'), app = document.querySelector('.app');
+  if (screen) screen.hidden = true;
+  if (app) app.hidden = false;
+}
+async function attemptLogin(username, password, errEl, btn) {
+  setBusy(btn, true, 'Signing in…');
+  try {
+    const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+    currentUser = r.user || r;
+    try {
+      localStorage.setItem('ims-user', JSON.stringify(currentUser));
+      if (r.token) localStorage.setItem('ims-token', r.token);
+    } catch {}
+    showSignedIn(currentUser);
+    if (loginDialog.open) loginDialog.close();
+    hideLoginScreen();
+    toast(`Signed in as ${currentUser.username || 'user'}.`);
+    await loadProducts(); await loadLedger(); renderProducts(); renderDashboard(); renderPos();
+    const target = (location.hash || '').replace('#/', '');
+    showView(VIEW_TITLES[target] && target !== 'login' ? target : 'dashboard', false);
+    return true;
+  } catch (err) {
+    if (errEl) errEl.textContent = 'Sign-in failed: ' + err.message + ' — check username/password and try again.';
+    return false;
+  } finally { setBusy(btn, false); }
+}
 $('#operatorBadge').addEventListener('click', () => {
   if (currentUser) {
     if (confirm(`Signed in as ${currentUser.username} [${currentUser.role || ''}]. Sign out?`)) {
@@ -98,24 +134,19 @@ $('#operatorBadge').addEventListener('click', () => {
     }
     return;
   }
-  if (!loginDialog.open) loginDialog.showModal(); // 401 interceptor may have beaten us to it
-  $('#loginError').textContent = '';
+  showLoginScreen();
 });
 $('#loginCancel').addEventListener('click', () => loginDialog.close());
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target);
-  try {
-    const r = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: f.get('username'), password: f.get('password') }) });
-    currentUser = r.user || r;
-    try {
-      localStorage.setItem('ims-user', JSON.stringify(currentUser));
-      if (r.token) localStorage.setItem('ims-token', r.token);
-    } catch {}
-    showSignedIn(currentUser);
-    loginDialog.close(); toast(`Signed in as ${currentUser.username || 'user'}.`);
-    await loadProducts(); await loadLedger(); renderProducts(); renderDashboard(); renderPos();
-  } catch (err) { $('#loginError').textContent = 'Sign-in failed: ' + err.message; }
+  await attemptLogin(f.get('username'), f.get('password'), $('#loginError'), e.submitter);
+});
+$('#loginScreenForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  setBusy(e.submitter, true, 'Signing in…');
+  await attemptLogin(f.get('username'), f.get('password'), $('#loginScreenError'), e.submitter);
 });
 /* Product creation/profile lives in js/profile.js (Product Profile tab) */
 
@@ -149,8 +180,11 @@ document.addEventListener('click', e => {
   $('#productsTable tbody').innerHTML = skeletonRows(9);
   $('#ledgerTable tbody').innerHTML = skeletonRows(5);
   const online = await checkHealth();
+  const lsState = $('#loginApiState');
+  if (lsState) lsState.textContent = online ? 'online' : 'offline — start IMS.bat, then refresh';
   if (online) { await loadProducts(); await loadLedger(); }
   renderProducts(); renderDashboard();
+  if (!currentUser) showLoginScreen(); // route first: no session, no app shell
   window.addEventListener('resize', drawChart);
   // Deep link: honor #/view on load and on back/forward navigation
   const fromHash = () => (location.hash || '').replace('#/', '');
