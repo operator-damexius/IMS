@@ -131,6 +131,7 @@ body {
 
 /* ---------- Dialogs / toast ---------- */
 .dialog { border: 1px solid var(--border); border-radius: 10px; padding: 0; width: 480px; max-width: calc(100vw - 32px); margin: auto; } /* centered: the * margin reset kills native dialog centering. 480px = comfortable form width */
+.dialog[open] { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 48px); } /* explicit floating center, browser-proof */
 .dialog::backdrop { background: rgba(15, 23, 42, .45); }
 .dialog form { display: grid; gap: 12px; padding: 22px; }
 .dialog h2 { font-size: 17px; }
