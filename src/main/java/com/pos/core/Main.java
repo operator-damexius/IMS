@@ -37,8 +37,17 @@ public class Main {
             return;
         }
         // API --api flag (e.g. IMS.exe --api or java -jar ... --api)
+        boolean headless = false;
+        for(String a: args) if("--headless".equals(a)) headless = true;
+        boolean apiStarted = false;
         for(String a: args) if("--api".equals(a) || "--api=8080".equals(a) || a.startsWith("--api=")) {
-            try{ int port=8080; if(a.startsWith("--api=")) port=Integer.parseInt(a.substring(6)); com.pos.api.ApiServer.start(port); }catch(Exception e){ e.printStackTrace(); }
+            try{ int port=8080; if(a.startsWith("--api=")) port=Integer.parseInt(a.substring(6)); com.pos.api.ApiServer.start(port); apiStarted=true; }catch(Exception e){ e.printStackTrace(); }
+        }
+        if(headless){
+            // Backend-only mode for the web front-end: no Swing windows/dialogs.
+            System.out.println("Headless mode: API serving" + (apiStarted ? "" : " (no --api port given!)") + "; desktop UI skipped.");
+            try { Thread.currentThread().join(); } catch (InterruptedException ignored) {}
+            return;
         }
         if(!LicenseService.isLicensed()){
             String hwid=LicenseService.hwid();

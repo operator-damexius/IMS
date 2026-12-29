@@ -2,22 +2,57 @@ package com.pos.ui;
 
 import java.awt.*;
 
-/** Centralized theme - single source for colors/fonts. Edit here, all panels update. */
+/**
+ * Centralized theme — single source for colors/fonts/spacing.
+ * Aligned to BOOKLET.md §3 (60-30-10 light theme): white/slate surfaces,
+ * slate text, industrial blue #2563EB primary, amber #D97706 warnings.
+ * Legacy constant names are kept (mapped to the new tokens) so every
+ * panel updates from this one file — no hardcoded hex in forms.
+ */
 public final class UiTheme {
     private UiTheme(){}
-    public static final Color NAVY_DARK   = new Color(10, 38, 71);
-    public static final Color NAVY        = new Color(20, 66, 114);
-    public static final Color NAVY_LIGHT  = new Color(32, 83, 117);
-    public static final Color BLUE_MID    = new Color(44, 116, 179);
-    public static final Color LIGHT_BLUE  = new Color(232, 244, 255);
-    public static final Color LIGHT_BG    = new Color(240, 247, 255);
-    public static final Color CARD_BG     = Color.WHITE;
-    public static final Color BORDER_BLUE = new Color(184, 212, 240);
-    public static final Color TEXT_DARK   = new Color(15, 30, 55);
-    public static final Color SUCCESS     = new Color(16, 120, 80);
-    public static final Color WARN_BG     = new Color(255, 235, 230);
-    public static final Color WARN_FG     = new Color(160, 40, 20);
-    public static final String FONT_MAIN = "Consolas";
+
+    // --- BOOKLET §3 tokens ---
+    public static final Color SURFACE        = new Color(0xFFFFFF); // cards, sidebar, canvas (60%)
+    public static final Color SURFACE_ALT    = new Color(0xF8FAFC); // Slate 50
+    public static final Color BORDER         = new Color(0xE2E8F0); // Slate 200 hairlines
+    public static final Color TEXT           = new Color(0x0F172A); // Slate 900 (30%)
+    public static final Color TEXT_SECONDARY = new Color(0x475569); // Slate 600
+    public static final Color TEXT_MUTED     = new Color(0x94A3B8); // Slate 400 — placeholders/disabled only
+    public static final Color BRAND          = new Color(0x2563EB); // Industrial blue (10%)
+    public static final Color BRAND_HOVER    = new Color(0x1D4ED8);
+    public static final Color BRAND_TINT     = new Color(0xEFF6FF); // Blue 50
+    public static final Color AMBER          = new Color(0xD97706);
+    public static final Color AMBER_BG       = new Color(0xFFFBEB);
+    public static final Color OK             = new Color(0x059669); // Emerald
+    public static final Color ERR            = new Color(0xDC2626); // Crimson
+
+    // --- Legacy names -> new tokens (all panels inherit the alignment) ---
+    public static final Color NAVY_DARK   = TEXT;                  // was deep navy; now Slate 900
+    public static final Color NAVY        = BRAND_HOVER;           // primary buttons/headers
+    public static final Color NAVY_LIGHT  = BRAND;                 // links/accents
+    public static final Color BLUE_MID    = new Color(0x3B82F6);
+    public static final Color LIGHT_BLUE  = BRAND_TINT;
+    public static final Color LIGHT_BG    = SURFACE_ALT;
+    public static final Color CARD_BG     = SURFACE;
+    public static final Color BORDER_BLUE = BORDER;
+    public static final Color TEXT_DARK   = TEXT;
+    public static final Color SUCCESS     = OK;
+    public static final Color WARN_BG     = AMBER_BG;
+    public static final Color WARN_FG     = new Color(0xB45309);   // readable amber-brown on AMBER_BG
+
+    // --- Layout scale (BOOKLET §3: 1440x900, 220px sidebar, 52px topbar, 38px rows) ---
+    public static final int PAD       = 20;  // page padding
+    public static final int GAP       = 16;  // card gaps
+    public static final int GAP_SM    = 8;
+    public static final int SIDEBAR_W = 220;
+    public static final int TOPBAR_H  = 52;
+    public static final int ROW_H     = 38;
+    public static final int ARC       = 8;   // corner radius (cards/inputs/buttons)
+
+    // --- Type: Segoe UI everywhere; monospace only for codes/numbers via fontMono ---
+    public static final String FONT_MAIN = "Segoe UI";
     public static Font fontMain(int style, int size){ return new Font(FONT_MAIN, style, size); }
     public static Font fontSegoe(int style, int size){ return new Font("Segoe UI", style, size); }
+    public static Font fontMono(int style, int size){ return new Font("Consolas", style, size); }
 }

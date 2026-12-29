@@ -86,16 +86,16 @@ public class PosDashboard extends JFrame {
         if (!showLogin()) System.exit(0);
         setTitle("I.M.S - MANUFACTURING TERMINAL | portable-pos | USER: " + currentUser.username + " [" + currentUser.role + "]");
 
-        // FIX: resizable on any monitor
+        // BOOKLET §3: designed for 1440x900, resizable down to 1024x600
         try{
             Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-            int w = Math.min(1360, screen.width - 40);
-            int h = Math.min(820, screen.height - 40);
+            int w = Math.min(1440, screen.width - 40);
+            int h = Math.min(900, screen.height - 40);
             if(w<1024) w=1024; if(h<600) h=600;
             setSize(w, h);
-        }catch(Exception e){ setSize(1320, 780); }
+        }catch(Exception e){ setSize(1440, 900); }
         setMinimumSize(new Dimension(1024, 600));
-        setPreferredSize(new Dimension(1360, 800));
+        setPreferredSize(new Dimension(1440, 900));
         setResizable(true);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
@@ -105,7 +105,7 @@ public class PosDashboard extends JFrame {
 
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(NAVY_DARK);
-        header.setBorder(new EmptyBorder(10, 14, 10, 14));
+        header.setBorder(new EmptyBorder(10, 20, 10, 20)); // PAD=20, aligned with page content
         JPanel headerLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         headerLeft.setBackground(NAVY_DARK); headerLeft.setOpaque(true);
         // Title removed per user request - header left now empty
@@ -122,8 +122,8 @@ public class PosDashboard extends JFrame {
         dbStatusLabel.setFont(new Font(FONT_MAIN, Font.PLAIN, 11)); dbStatusLabel.setForeground(new Color(160,220,180));
         dbStatusLabel.setToolTipText(dataDir != null ? new File(dataDir, "pos_erp.db").getAbsolutePath() : "data/pos_erp.db");
         headerRight.add(dbStatusLabel); headerRight.add(Box.createHorizontalStrut(6));
-        // FIX: header buttons aligned + same size (uniform 112x30, no symbols)
-        Dimension hdrBtnSize = new Dimension(112, 30);
+        // FIX: header buttons aligned + same size (uniform 136x30 for every header button)
+        Dimension hdrBtnSize = new Dimension(136, 30);
         java.util.List<JButton> hdrBtns = new java.util.ArrayList<>();
         for (String[] b : new String[][]{{"Z-REPORT","z"},{"BACKUP","backup"},{"EXPORT CSV","export"},{"SETTINGS","settings"}}){
             JButton btn=createHeaderButton(b[0]); String act=b[1];
@@ -150,11 +150,11 @@ public class PosDashboard extends JFrame {
             headerRight.add(logsBtn);
         }
         JButton pwdBtn = createHeaderButton("MY PASSWORD");
-        pwdBtn.setPreferredSize(new Dimension(124, 30)); pwdBtn.setMinimumSize(new Dimension(124, 30)); pwdBtn.setMaximumSize(new Dimension(124, 30));
+        pwdBtn.setPreferredSize(hdrBtnSize); pwdBtn.setMinimumSize(hdrBtnSize); pwdBtn.setMaximumSize(hdrBtnSize);
         pwdBtn.addActionListener(e -> changeMyPassword());
         headerRight.add(pwdBtn);
         JButton fsBtn = createHeaderButton("FULLSCREEN [F11]");
-        fsBtn.setPreferredSize(new Dimension(140, 30)); fsBtn.setMinimumSize(new Dimension(140, 30)); fsBtn.setMaximumSize(new Dimension(140, 30));
+        fsBtn.setPreferredSize(hdrBtnSize); fsBtn.setMinimumSize(hdrBtnSize); fsBtn.setMaximumSize(hdrBtnSize);
         fsBtn.addActionListener(e -> toggleFullscreen());
         headerRight.add(fsBtn);
         header.add(headerLeft, BorderLayout.WEST); header.add(headerRight, BorderLayout.EAST);
