@@ -10,11 +10,23 @@ public class ApiServer {
     private static Javalin app;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    // Active login tokens -> user (in-memory; a restart signs everyone out)
-    private static final java.util.concurrent.ConcurrentHashMap<String,String> TOKENS = new java.util.concurrent.ConcurrentHashMap<>();
+    // Login tokens persist in the DB (auth_tokens table): a backend restart no longer signs everyone out.
     private static String bearerToken(Context ctx){
         String h=ctx.header("Authorization");
         return (h!=null && h.startsWith("Bearer ")) ? h.substring(7).trim() : null;
+    }
+    private static void ensureTokenTable() throws Exception {
+        try(var c=DatabaseManager.connect(); var st=c.createStatement()){
+            st.execute("CREATE TABLE IF NOT EXISTS auth_tokens (token TEXT PRIMARY KEY, username TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)");
+        }
+    }
+    private static String tokenUser(String tok){
+        if(tok==null) return null;
+        try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("SELECT username FROM auth_tokens WHERE token=?")){
+            ps.setString(1,tok);
+            try(var rs=ps.executeQuery()){ if(rs.next()) return rs.getString(1); }
+        }catch(Exception ignored){}
+        return null;
     }
     public static void start(int port) {
         if (app != null) return;
@@ -24,7 +36,7 @@ public class ApiServer {
                 if("OPTIONS".equals(ctx.method().name())) return; // CORS preflight must pass (handled by CORS plugin)
                 if(p.equals("/api/health") || p.equals("/api/auth/login") || p.equals("/api/docs")) return;
                 String tok=bearerToken(ctx);
-                if(tok==null || !TOKENS.containsKey(tok)){
+                if(tok==null || tokenUser(tok)==null){
                     ctx.status(401).json(Map.of("error","unauthorized — sign in required"));
                     ctx.skipRemainingHandlers();
                 }
@@ -186,9 +198,9 @@ public class ApiServer {
     private static void backup(Context ctx) throws Exception { var f=BackupService.backupDb(); ctx.json(Map.of("file",f.getAbsolutePath())); }
     private static void zReport(Context ctx) throws Exception { var f=ZReportService.generateZReport(); ctx.json(Map.of("file",f.getAbsolutePath())); }
     private static void listUsers(Context ctx) throws Exception { var users=AuthService.listUsers(); List<Map> out=new ArrayList<>(); for(var u:users) out.add(Map.of("id",u.id,"username",u.username,"role",u.role)); ctx.json(out); }
-    private static void login(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); var u=AuthService.login((String)b.get("username"), (String)b.get("password")); if(u==null){ ctx.status(401).json(Map.of("error","invalid credentials")); return; } String tok=UUID.randomUUID().toString(); TOKENS.put(tok,u.username); ctx.json(Map.of("token",tok,"id",u.id,"username",u.username,"role",u.role)); }
-    private static void logout(Context ctx) { String tok=bearerToken(ctx); if(tok!=null) TOKENS.remove(tok); ctx.json(Map.of("ok",true)); }
-    private static void me(Context ctx) { String tok=bearerToken(ctx); String user=tok!=null?TOKENS.get(tok):null; if(user==null){ ctx.status(401).json(Map.of("error","unauthorized — sign in required")); return; } ctx.json(Map.of("username",user)); }
+    private static void login(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); var u=AuthService.login((String)b.get("username"), (String)b.get("password")); if(u==null){ ctx.status(401).json(Map.of("error","invalid credentials")); return; } ensureTokenTable(); String tok=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO auth_tokens(token,username) VALUES(?,?)")){ ps.setString(1,tok); ps.setString(2,u.username); ps.executeUpdate(); } ctx.json(Map.of("token",tok,"id",u.id,"username",u.username,"role",u.role)); }
+    private static void logout(Context ctx) throws Exception { String tok=bearerToken(ctx); if(tok!=null){ ensureTokenTable(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("DELETE FROM auth_tokens WHERE token=?")){ ps.setString(1,tok); ps.executeUpdate(); } } ctx.json(Map.of("ok",true)); }
+    private static void me(Context ctx) { String user=tokenUser(bearerToken(ctx)); if(user==null){ ctx.status(401).json(Map.of("error","unauthorized — sign in required")); return; } ctx.json(Map.of("username",user)); }
     private static void listEmployees(Context ctx) throws Exception { List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT id,name,role,base_salary FROM employees ORDER BY name")){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("name",rs.getString(2)); m.put("role",rs.getString(3)); m.put("base_salary",rs.getDouble(4)); out.add(m); } } ctx.json(out); }
     private static void addEmployee(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO employees(id,name,role,base_salary) VALUES(?,?,?,?)")){ ps.setString(1,id); ps.setString(2,(String)b.get("name")); ps.setString(3,(String)b.getOrDefault("role","STAFF")); ps.setDouble(4,((Number)b.getOrDefault("base_salary",0)).doubleValue()); ps.executeUpdate(); } ctx.status(201).json(Map.of("id",id)); }
     private static void listPayroll(Context ctx) throws Exception { int limit=200; try{ limit=Integer.parseInt(ctx.queryParam("limit")!=null?ctx.queryParam("limit"):"200"); }catch(Exception ignored){} List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT pr.id,e.name,pr.period,pr.gross,pr.deductions,pr.net,pr.notes FROM payroll_runs pr JOIN employees e ON e.id=pr.employee_id ORDER BY pr.created_at DESC LIMIT "+Math.min(limit,500))){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("employee",rs.getString(2)); m.put("period",rs.getString(3)); m.put("gross",rs.getDouble(4)); m.put("deductions",rs.getDouble(5)); m.put("net",rs.getDouble(6)); m.put("notes",rs.getString(7)); out.add(m); } } ctx.json(out); }
