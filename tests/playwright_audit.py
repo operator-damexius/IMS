@@ -94,7 +94,7 @@ with sync_playwright() as p:
     # All remaining screens render without errors
     for view, table in [('staging', '#stagingTable'), ('production', '#prodTable'),
                         ('assembly', '#qcTable'), ('jobcosting', '#costTable'),
-                        ('payroll', '#employeesTable'), ('settings', '#settingsForm')]:
+                        ('payroll', '#employeesTable'), ('api', '#apiEndpointsTable'), ('settings', '#settingsForm')]:
         page.click(f'[data-view="{view}"]')
         page.wait_for_timeout(700)
         n = page.locator(f'{table} tbody tr').count() if 'Table' in table else 1

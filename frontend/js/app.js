@@ -4,7 +4,7 @@ const VIEW_TITLES = {
   dashboard: 'Home', inventory: 'Inventory', staging: 'Pattern Staging',
   production: 'Production Bay', assembly: 'Assembly & Fitment', profile: 'Product Profile',
   jobcosting: 'Job Costing', pos: 'POS / Checkout', payroll: 'Payroll',
-  clients: 'Clients', invoices: 'Invoices', expenses: 'Expenses', reports: 'Reports', settings: 'Settings',
+  clients: 'Clients', invoices: 'Invoices', expenses: 'Expenses', api: 'API Status', reports: 'Reports', settings: 'Settings',
 };
 function showView(name, push = true) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('is-visible', v.id === 'view-' + name));
@@ -37,6 +37,7 @@ function showView(name, push = true) {
   if (name === 'clients') loadClients();
   if (name === 'invoices') loadInvoices();
   if (name === 'expenses') loadExpenses();
+  if (name === 'api') loadApiPanel();
   if (name === 'settings') loadSettings();
   animateViewIn($('#view-' + name));
 }

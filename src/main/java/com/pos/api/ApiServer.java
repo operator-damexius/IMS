@@ -69,6 +69,8 @@ public class ApiServer {
             .post("/api/payroll/employees", ApiServer::addEmployee)
             .get("/api/payroll/runs", ApiServer::listPayroll)
             .post("/api/payroll/run", ApiServer::runPayroll)
+            .get("/api/system/status", ApiServer::systemStatus)
+            .get("/api/system/history", ApiServer::systemHistory)
             .get("/api/docs", ApiServer::docs)
             .get("/", ctx -> ctx.result("I.M.S API - see /api/health"))
             .start(port);
@@ -205,5 +207,34 @@ public class ApiServer {
     private static void addEmployee(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO employees(id,name,role,base_salary) VALUES(?,?,?,?)")){ ps.setString(1,id); ps.setString(2,(String)b.get("name")); ps.setString(3,(String)b.getOrDefault("role","STAFF")); ps.setDouble(4,((Number)b.getOrDefault("base_salary",0)).doubleValue()); ps.executeUpdate(); } ctx.status(201).json(Map.of("id",id)); }
     private static void listPayroll(Context ctx) throws Exception { int limit=200; try{ limit=Integer.parseInt(ctx.queryParam("limit")!=null?ctx.queryParam("limit"):"200"); }catch(Exception ignored){} List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT pr.id,e.name,pr.period,pr.gross,pr.deductions,pr.net,pr.notes FROM payroll_runs pr JOIN employees e ON e.id=pr.employee_id ORDER BY pr.created_at DESC LIMIT "+Math.min(limit,500))){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("employee",rs.getString(2)); m.put("period",rs.getString(3)); m.put("gross",rs.getDouble(4)); m.put("deductions",rs.getDouble(5)); m.put("net",rs.getDouble(6)); m.put("notes",rs.getString(7)); out.add(m); } } ctx.json(out); }
     private static void runPayroll(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String id=PayrollService.runPayroll((String)b.get("employee_id"), (String)b.get("period"), ((Number)b.get("gross")).doubleValue(), b.get("deductions")!=null?((Number)b.get("deductions")).doubleValue():0, (String)b.getOrDefault("notes","API payroll")); ctx.status(201).json(Map.of("id",id)); }
-    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","PUT /api/products/{id}","DELETE /api/products/{id}","GET/POST /api/clients","GET/POST /api/invoices","GET/POST /api/expenses","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","GET /api/auth/users","POST /api/auth/login","GET/POST /api/payroll/employees","GET /api/payroll/runs?limit=","POST /api/payroll/run","GET /api/docs"))); }
+    private static final java.time.Instant SERVER_STARTED = java.time.Instant.now();
+    private static void systemStatus(Context ctx) throws Exception {
+        Map<String,Object> counts=new LinkedHashMap<>();
+        String[] tables={"products","clients","invoices","expenses","employees","users","sales_orders","stock_ledger","journal_entries","payroll_runs","auth_tokens","work_orders"};
+        try(var c=DatabaseManager.connect()){
+            for(String t: tables){
+                try(var st=c.createStatement(); var rs=st.executeQuery("SELECT COUNT(*) FROM "+t)){ counts.put(t, rs.next()?rs.getInt(1):0); }
+                catch(Exception e){ counts.put(t,-1); }
+            }
+        }
+        java.io.File dbFile = new java.io.File(DatabaseManager.resolveDataDir(), "pos_erp.db");
+        Map<String,Object> m=new LinkedHashMap<>();
+        m.put("version", getVersion()); m.put("status","ok");
+        m.put("uptimeSeconds", java.time.Duration.between(SERVER_STARTED, java.time.Instant.now()).getSeconds());
+        m.put("startedAt", SERVER_STARTED.toString());
+        m.put("javaVersion", System.getProperty("java.version"));
+        m.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
+        m.put("dbPath", dbFile.getAbsolutePath()); m.put("dbExists", dbFile.exists()); m.put("dbSizeBytes", dbFile.exists()?dbFile.length():0);
+        m.put("counts", counts);
+        ctx.json(m);
+    }
+    private static void systemHistory(Context ctx) throws Exception {
+        int limit=qLimit(ctx, 50);
+        List<Map<String,Object>> out=new ArrayList<>();
+        try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT created_at,user_id,action,details FROM shift_log ORDER BY created_at DESC LIMIT "+Math.min(limit,500))){
+            while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("created_at",rs.getString(1)); m.put("user_id",rs.getString(2)); m.put("action",rs.getString(3)); m.put("details",rs.getString(4)); out.add(m); }
+        }
+        ctx.json(out);
+    }
+    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","PUT /api/products/{id}","DELETE /api/products/{id}","GET/POST /api/clients","GET/POST /api/invoices","GET/POST /api/expenses","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","GET /api/auth/users","POST /api/auth/login","POST /api/auth/logout","GET /api/auth/me","GET/POST /api/payroll/employees","GET /api/payroll/runs?limit=","POST /api/payroll/run","GET /api/system/status","GET /api/system/history?limit=","GET /api/docs"))); }
 }

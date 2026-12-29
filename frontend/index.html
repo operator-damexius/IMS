@@ -57,6 +57,7 @@
       <button class="nav-item" data-view="expenses"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H4a2 2 0 0 1 0-4h16v4"/><path d="M4 7v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1"/><circle cx="16.5" cy="14" r="1.3"/></svg></span> Expenses</button>
       <button class="nav-item" data-view="payroll"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 5.9M17.8 15.3c2 .6 3.3 2.2 3.7 4.7"/></svg></span> Payroll</button>
       <div class="nav-group">System</div>
+      <button class="nav-item" data-view="api"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span> API Status</button>
       <button class="nav-item" data-view="reports"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span> Reports</button>
       <button class="nav-item" data-view="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span> Settings</button>
     </nav>
@@ -330,6 +331,36 @@
         </article>
       </section>
 
+      <!-- API Status / system check -->
+      <section class="view" id="view-api">
+        <div class="kpi-row">
+          <article class="card kpi"><div class="kpi-label">API version</div><div class="kpi-value" id="sysVersion">—</div><div class="kpi-sub" id="sysUptime">uptime —</div></article>
+          <article class="card kpi"><div class="kpi-label">Database</div><div class="kpi-value" id="sysDbSize" style="font-size:22px">—</div><div class="kpi-sub" id="sysDbPath" style="word-break:break-all">—</div></article>
+          <article class="card kpi"><div class="kpi-label">Endpoint checks</div><div class="kpi-value" id="sysChecks">—</div><div class="kpi-sub" id="sysChecksSub">not run yet</div></article>
+          <article class="card kpi"><div class="kpi-label">Active tokens</div><div class="kpi-value" id="sysTokens">—</div><div class="kpi-sub">signed-in sessions (persisted)</div></article>
+        </div>
+
+        <article class="card">
+          <header class="card-head"><div><h2>Endpoint health</h2>
+          <p class="card-sub">Live-probes every GET endpoint from <code>GET /api/docs</code> with your token (POST/PUT/DELETE are listed, never fired). Z-report probe is skipped — it writes a file.</p></div>
+          <div style="display:flex;gap:8px"><button class="btn btn-ghost" id="btnRefreshSystem" type="button">Refresh status</button>
+          <button class="btn btn-primary" id="btnRunChecks" type="button">Run endpoint checks</button></div></header>
+          <div class="table-wrap"><table class="data-table" id="apiEndpointsTable">
+            <thead><tr><th>Method</th><th>Endpoint</th><th>Status</th><th class="num">Latency</th><th>Result</th></tr></thead>
+            <tbody><tr><td colspan="5" class="empty-cell">Run endpoint checks to probe the API.</td></tr></tbody></table></div>
+          <footer class="table-foot"><span id="sysCounts">—</span><span id="sysRuntime">—</span></footer>
+        </article>
+
+        <article class="card">
+          <header class="card-head"><div><h2>Recent activity history</h2>
+          <p class="card-sub">Latest entries from the shift log (<code>GET /api/system/history</code>) — logins, sales, stock actions</p></div>
+          <button class="btn btn-ghost" id="btnRefreshHistory" type="button">Refresh</button></header>
+          <div class="table-wrap"><table class="data-table" id="historyTable">
+            <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody><tr><td colspan="4" class="empty-cell">Loading…</td></tr></tbody></table></div>
+        </article>
+      </section>
+
       <!-- Reports view -->
       <section class="view" id="view-reports">
         <div class="kpi-row" style="grid-template-columns:repeat(2,1fr)">
@@ -532,6 +563,7 @@
 <script src="js/boards.js?v=20261229a"></script>
 <script src="js/payroll.js?v=20261229a"></script>
 <script src="js/business.js?v=20261229a"></script>
+<script src="js/system.js?v=20261229a"></script>
 <script src="js/settings.js?v=20261229a"></script>
 <script src="js/profile.js?v=20261229a"></script>
 <script src="js/app.js?v=20261229a"></script>
