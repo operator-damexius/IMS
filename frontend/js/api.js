@@ -6,7 +6,10 @@ const API = (location.port === '5500' || location.protocol === 'file:')
 
 const $ = (s, r = document) => r.querySelector(s);
 const titleCase = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-const fmtMoney = n => '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let currencySymbol = '₱';
+function setCurrencySymbol(s) { if (s) currencySymbol = s; }
+const curSym = () => currencySymbol;
+const fmtMoney = n => curSym() + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtNum = n => Number(n || 0).toLocaleString('en-PH', { maximumFractionDigits: 2 });
 
 let cachedProducts = [];
@@ -46,3 +49,19 @@ function toast(msg) {
   const el = $('#toast'); el.textContent = msg; el.classList.add('is-show');
   clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('is-show'), 3500);
 }
+
+// Best-effort: adopt the currency symbol from /api/settings (used by fmtMoney).
+// /api/settings needs a session token, so wait briefly for sign-in first.
+(async () => {
+  for (let i = 0; i < 40; i++) {
+    try { if (localStorage.getItem('ims-token')) break; } catch { /* ignore */ }
+    await new Promise(r => setTimeout(r, 500));
+  }
+  try {
+    const s = await api('/api/settings');
+    if (s && s.currency_symbol) {
+      setCurrencySymbol(s.currency_symbol);
+      if (typeof renderDashboard === 'function') renderDashboard();
+    }
+  } catch { /* settings screen loads it later */ }
+})();

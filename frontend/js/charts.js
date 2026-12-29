@@ -23,9 +23,10 @@ function drawChart() {
   xAxis.get('renderer').labels.template.setAll({ fill: am5.color(0x475569), fontSize: 11 });
   xAxis.get('renderer').grid.template.set('strokeOpacity', 0);
 
+  const SYM = (typeof curSym === 'function') ? curSym() : '₱';
   const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
     renderer: am5xy.AxisRendererY.new(root, {}),
-    numberFormatter: am5.NumberFormatter.new(root, { numberFormat: "'₱'#,###", numericFields: ['value'] }),
+    numberFormatter: am5.NumberFormatter.new(root, { numberFormat: "'" + SYM + "'#,###", numericFields: ['value'] }),
   }));
   yAxis.set('min', 0); // never zoom the axis: values must start at zero
   yAxis.get('renderer').grid.template.setAll({ stroke: am5.color(0xE2E8F0), strokeOpacity: 1 });
@@ -34,7 +35,7 @@ function drawChart() {
   const series = chart.series.push(am5xy.ColumnSeries.new(root, {
     name: 'Retail value on hand', xAxis, yAxis, valueYField: 'value', categoryXField: 'category', clustered: false,
     tooltip: am5.Tooltip.new(root, {
-      labelText: '[bold {categoryX}]\nValue: ₱{valueY}\nStock: {stock} × ₱{price}\n{status}',
+      labelText: '[bold {categoryX}]\nValue: ' + SYM + '{valueY}\nStock: {stock} × ' + SYM + '{price}\n{status}',
       paddingTop: 8, paddingBottom: 8, paddingLeft: 12, paddingRight: 12,
     }),
   }));

@@ -10,6 +10,7 @@ function setSettingsDirty(dirty) {
 async function loadSettings() {
   try {
     const s = await api('/api/settings');
+    if (s && s.currency_symbol) setCurrencySymbol(s.currency_symbol);
     const form = $('#settingsForm');
     for (const [k, v] of Object.entries(s)) {
       const field = form.elements[k]; if (field) field.value = v ?? '';

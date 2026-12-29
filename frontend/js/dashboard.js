@@ -40,9 +40,10 @@ function drawTrendChart() {
   xAxis.get('renderer').grid.template.set('strokeOpacity', 0);
   xAxis.set('numberFormat', 'MMM d');
 
+  const SYM = (typeof curSym === 'function') ? curSym() : '₱';
   const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
     renderer: am5xy.AxisRendererY.new(root, {}),
-    numberFormatter: am5.NumberFormatter.new(root, { numberFormat: "'₱'#,###", numericFields: ['value'] }),
+    numberFormatter: am5.NumberFormatter.new(root, { numberFormat: "'" + SYM + "'#,###", numericFields: ['value'] }),
   }));
   yAxis.set('min', 0);
   yAxis.get('renderer').grid.template.setAll({ stroke: am5.color(0xE2E8F0), strokeOpacity: 1 });
@@ -50,7 +51,7 @@ function drawTrendChart() {
 
   // A line needs >= 2 days; with a single day of data, columns tell the story better.
   const useLine = data.length > 1;
-  const tooltip = am5.Tooltip.new(root, { labelText: '[bold {dateX.formatDate("MMM d, yyyy")}]\n₱{valueY} throughput' });
+  const tooltip = am5.Tooltip.new(root, { labelText: '[bold {dateX.formatDate("MMM d, yyyy")}]\n' + SYM + '{valueY} throughput' });
   let series;
   if (useLine) {
     series = chart.series.push(am5xy.LineSeries.new(root, {
