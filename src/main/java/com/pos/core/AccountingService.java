@@ -28,6 +28,7 @@ public class AccountingService {
             String accountCode = line[0];
             double debit = Double.parseDouble(line[1]);
             double credit = Double.parseDouble(line[2]);
+            if (debit == 0 && credit == 0) continue; // DB CHECK forbids all-zero lines
             String accountId = DatabaseManager.getAccountIdByCode(conn, accountCode);
             try (PreparedStatement ps = conn.prepareStatement(
                     "INSERT INTO journal_lines (id, journal_entry_id, account_id, debit, credit) VALUES (?, ?, ?, ?, ?)")) {

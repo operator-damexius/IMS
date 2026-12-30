@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pos.core.*;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
+import java.io.File;
+import java.sql.*;
 import java.util.*;
 
 public class ApiServer {
@@ -93,6 +95,9 @@ public class ApiServer {
     private static String strOrNull(Map b, String k){ Object v=b.get(k); return v==null?null:v.toString(); }
     private static Double numOrNull(Map b, String k){ Object v=b.get(k); return v instanceof Number?((Number)v).doubleValue():null; }
     private static boolean rowExists(String sql, String id) throws Exception { try(var c=DatabaseManager.connect(); var ps=c.prepareStatement(sql)){ ps.setString(1,id); try(var rs=ps.executeQuery()){ return rs.next(); } } }
+    private static double productAvgCost(String pid) { try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("SELECT avg_cost FROM products WHERE id=?")){ ps.setString(1,pid); try(var rs=ps.executeQuery()){ if(rs.next()) return rs.getDouble(1); } } catch(Exception ignored){} return 0; }
+    private static String productName(String pid) { try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("SELECT name FROM products WHERE id=?")){ ps.setString(1,pid); try(var rs=ps.executeQuery()){ if(rs.next()) return rs.getString(1); } } catch(Exception ignored){} return pid; }
+    private static String resolveUsername(String id) { try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("SELECT username FROM users WHERE id=?")){ ps.setString(1,id); try(var rs=ps.executeQuery()){ if(rs.next()) return rs.getString(1); } } catch(Exception ignored){} return id; }
     private static void getProducts(Context ctx) throws Exception {
         String q = ctx.queryParam("q");
         List<Map<String,Object>> out=new ArrayList<>();
@@ -202,7 +207,9 @@ public class ApiServer {
             if(q2==null||q2<=0){ bad(ctx,"Each item qty must be greater than 0."); return; }
             if(p2==null||p2<0){ bad(ctx,"Each item needs unit_price >= 0."); return; }
             if(!rowExists("SELECT 1 FROM products WHERE id=?",pid2)){ ctx.status(404).json(Map.of("error","product not found: "+pid2)); return; }
-            cart.add(new SalesService.CartItem(pid2, q2, p2, ((Number)it.getOrDefault("cost",0)).doubleValue(),0));
+            double cost=((Number)it.getOrDefault("cost",0)).doubleValue();
+            if (cost <= 0) cost = productAvgCost(pid2);
+            cart.add(new SalesService.CartItem(pid2, q2, p2, cost, 0));
         }
         double discount=body.get("discount")!=null?((Number)body.get("discount")).doubleValue():0;
         double tax=body.get("tax")!=null?((Number)body.get("tax")).doubleValue():0;
@@ -210,8 +217,21 @@ public class ApiServer {
         String notes=(String)body.getOrDefault("notes","");
         String userId=(String)body.getOrDefault("user_id","api");
         String receiptNo; try{ receiptNo=SalesService.checkout(cart, payment, userId, discount, tax); }catch(IllegalArgumentException ex){ bad(ctx, ex.getMessage()); return; }
-        double total=cart.stream().mapToDouble(ci->ci.quantity*ci.unitPrice).sum() + tax - discount;
-        ctx.json(Map.of("receipt_no", receiptNo, "total", total));
+        double subtotal=cart.stream().mapToDouble(ci->ci.quantity*ci.unitPrice).sum();
+        double total=subtotal+tax-discount;
+        if (notes==null) notes="";
+        String cashierName=resolveUsername(userId);
+        String tok=bearerToken(ctx);
+        if (tok!=null){ String uname=tokenUser(tok); if(uname!=null) cashierName=uname; }
+        List<String> names=new ArrayList<>();
+        for(SalesService.CartItem ci: cart) names.add(productName(ci.productId));
+        File pdfFile=null;
+        try{ pdfFile=PdfReceiptService.generateReceiptPdf(DatabaseManager.getSetting("store_name","I.M.S"), receiptNo, cart, names, subtotal, tax, discount, total, payment, notes, cashierName); }catch(Exception ignored){}
+        Map<String,Object> out=new LinkedHashMap<>();
+        out.put("receipt_no", receiptNo);
+        out.put("total", total);
+        if(pdfFile!=null) out.put("pdf", pdfFile.getAbsolutePath());
+        ctx.json(out);
     }
     private static void backup(Context ctx) throws Exception { var f=BackupService.backupDb(); ctx.json(Map.of("file",f.getAbsolutePath())); }
     private static void zReport(Context ctx) throws Exception { var f=ZReportService.generateZReport(); ctx.json(Map.of("file",f.getAbsolutePath())); }
