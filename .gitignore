@@ -15,3 +15,13 @@ tests/qa-screenshots/
 IMS/runtime/
 IMS-Keygen/runtime/
 desktop.ini
+
+# Windows shortcuts & packaged binaries
+*.lnk
+IMS/
+IMS-Keygen/
+
+# Frontend dependencies & builds (if applicable)
+frontend/node_modules/
+frontend/.next/
+frontend/dist/
