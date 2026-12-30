@@ -4,6 +4,7 @@ function renderDashboard() {
   countUp($('#kpiStockValue'), cachedProducts.reduce((s, p) => s + Number(p.stock || 0) * Number(p.retail_price || 0), 0), fmtMoney);
   countUp($('#kpiLedger'), cachedLedger.length, v => String(Math.round(v)));
   updateAlerts();
+  if (typeof updateDocBadge === 'function') updateDocBadge();
   drawChart();
   drawTrendChart();
 }

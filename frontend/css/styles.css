@@ -133,6 +133,17 @@ body {
 .pill { font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 .pill-ok { background: #ECFDF5; color: var(--emerald); }
 .pill-low { background: var(--amber-tint); color: var(--amber); }
+.pill-blue { background: #EFF6FF; color: var(--blue, #2563EB); }
+.pill-grey { background: #F1F5F9; color: var(--muted, #64748B); }
+
+/* ---------- DMS (Documents) ---------- */
+.nav-badge { margin-left: auto; background: var(--amber, #D97706); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+.doc-stack { display: flex; flex-direction: column; gap: 16px; }
+.doc-upload-strip { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 16px; }
+.doc-upload-strip .inline-label { display: flex; flex-direction: column; gap: 4px; }
+.doc-detail-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 16px; border-top: 1px solid var(--border); }
+.doc-status-btns { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.doc-count-badge { font-weight: 700; }
 .qty-pos { color: var(--emerald); font-weight: 600; } .qty-neg { color: var(--crimson); font-weight: 600; }
 
 /* ---------- Dialogs / toast ---------- */

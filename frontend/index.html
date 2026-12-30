@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="icon" type="image/x-icon" href="assets/logo.ico">
 <link rel="shortcut icon" type="image/x-icon" href="assets/logo.ico">
-<link rel="stylesheet" href="css/styles.css?v=20261229a">
+<link rel="stylesheet" href="css/styles.css?v=20261230a">
 </head>
 <body>
 <!-- Login route/screen (#/login): shown first when not signed in; app stays hidden until auth succeeds -->
@@ -45,6 +45,7 @@
       <button class="nav-item is-active" data-view="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span> Home</button>
       <div class="nav-group">Shop floor</div>
       <button class="nav-item" data-view="inventory"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span> Inventory</button>
+      <button class="nav-item" data-view="documents"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></span> Documents <span class="nav-badge" id="navDocBadge" hidden></span></button>
       <button class="nav-item" data-view="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg></span> Product Profile</button>
       <button class="nav-item" data-view="staging"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span> Pattern Staging</button>
       <button class="nav-item" data-view="production"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span> Production Bay</button>
@@ -146,12 +147,80 @@
           </div>
           <div class="table-wrap">
             <table class="data-table" id="productsTable">
-              <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th class="num">Stock</th><th class="num">Reorder</th><th class="num">Avg cost</th><th class="num">Retail</th><th>Status</th><th></th></tr></thead>
-              <tbody><tr><td colspan="9" class="empty-cell">Loading from API…</td></tr></tbody>
+              <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th class="num">Stock</th><th class="num">Reorder</th><th class="num">Avg cost</th><th class="num">Retail</th><th>Status</th><th>Docs</th><th></th></tr></thead>
+              <tbody><tr><td colspan="10" class="empty-cell">Loading from API…</td></tr></tbody>
             </table>
           </div>
           <footer class="table-foot"><span id="invCount">—</span><span>Start the backend with <code>IMS.bat --api</code> on port 8080</span></footer>
+          <input type="file" id="invDocFile" hidden aria-label="Attach document to product">
         </article>
+      </section>
+
+      <!-- Documents (DMS): upload, list, versions, approvals -->
+      <section class="view" id="view-documents">
+        <div class="doc-stack">
+          <article class="card chart-card">
+            <header class="card-head">
+              <div><h2>Documents</h2><p class="card-sub">Drawings, BOMs, POs and every file attached to products and orders — versioned, never overwritten.</p></div>
+            </header>
+            <form id="docUploadForm" class="doc-upload-strip">
+              <label class="inline-label">File <input type="file" id="docFile" required></label>
+              <label class="inline-label">Title <input type="text" id="docTitle" placeholder="Defaults to file name"></label>
+              <label class="inline-label">Type
+                <select id="docType"><option>DRAWING</option><option>BOM</option><option>PO</option><option>RECEIPT</option><option>Z_REPORT</option><option>ISO</option><option selected>OTHER</option></select>
+              </label>
+              <label class="inline-label">Link to
+                <select id="docEntityType"><option value="">Not linked</option><option value="PRODUCT" selected>Product</option><option value="WORK_ORDER">Work order</option><option value="PURCHASE_ORDER">Purchase order</option><option value="SALE">Sale</option></select>
+              </label>
+              <label class="inline-label">Product <select id="docEntityId"><option value="">—</option></select></label>
+              <button class="btn btn-primary" type="submit" id="btnDocUpload">Upload</button>
+              <span class="card-sub" id="docUploadHint"></span>
+            </form>
+          </article>
+
+          <article class="card chart-card">
+            <div class="table-toolbar">
+              <label class="inline-label grow">Search <input id="docSearch" type="search" placeholder="Title or code…"></label>
+              <label class="inline-label">Type
+                <select id="docTypeFilter"><option value="">All types</option><option>DRAWING</option><option>BOM</option><option>PO</option><option>RECEIPT</option><option>Z_REPORT</option><option>ISO</option><option>OTHER</option></select>
+              </label>
+              <label class="inline-label">Status
+                <select id="docStatusFilter"><option value="">All statuses</option><option>DRAFT</option><option>PENDING_APPROVAL</option><option>VERIFIED</option><option>APPROVED</option><option>ARCHIVED</option></select>
+              </label>
+              <button class="btn btn-ghost" id="btnRefreshDocs" type="button">Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="docsTable">
+                <thead><tr><th>Code</th><th>Title</th><th>Type</th><th>Linked to</th><th class="num">Version</th><th>Status</th><th></th></tr></thead>
+                <tbody><tr><td colspan="7" class="empty-cell">Loading documents…</td></tr></tbody>
+              </table>
+            </div>
+            <footer class="table-foot"><span id="docCount">—</span></footer>
+          </article>
+
+          <article class="card chart-card" id="docDetailCard" hidden>
+            <header class="card-head">
+              <div><h2 id="docDetailTitle">Document</h2><p class="card-sub" id="docDetailMeta"></p></div>
+              <span id="docDetailStatus"></span>
+            </header>
+            <div class="table-wrap">
+              <table class="data-table" id="docVersionsTable">
+                <thead><tr><th>Version</th><th>File</th><th class="num">Size</th><th>SHA-256</th><th>Uploaded by</th><th></th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="doc-detail-actions">
+              <label class="inline-label">New version <input type="file" id="docNewVersionFile"></label>
+              <button class="btn btn-primary" type="button" id="btnDocNewVersion">Upload version</button>
+              <span class="doc-status-btns" role="group" aria-label="Change status">
+                <button class="btn btn-ghost" type="button" data-docstatus="PENDING_APPROVAL">Send for approval</button>
+                <button class="btn btn-ghost" type="button" data-docstatus="VERIFIED">Verify</button>
+                <button class="btn btn-ghost" type="button" data-docstatus="APPROVED">Approve</button>
+                <button class="btn btn-ghost" type="button" data-docstatus="ARCHIVED">Archive</button>
+              </span>
+            </div>
+          </article>
+        </div>
       </section>
 
       <!-- Product Profile: full product creation + profiling (all backend fields) -->
@@ -556,7 +625,7 @@
 <script src="js/api.js?v=20261230a"></script>
 <script src="js/motion.js?v=20261229a"></script>
 <script src="js/charts.js?v=20261230a"></script>
-<script src="js/catalog.js?v=20261229a"></script>
+<script src="js/catalog.js?v=20261230a"></script>
 <script src="js/dashboard.js?v=20261230a"></script>
 <script src="js/pos.js?v=20261229a"></script>
 <script src="js/stock.js?v=20261229a"></script>
@@ -567,6 +636,7 @@
 <script src="js/system.js?v=20261229a"></script>
 <script src="js/settings.js?v=20261230a"></script>
 <script src="js/profile.js?v=20261229a"></script>
-<script src="js/app.js?v=20261229a"></script>
+<script src="js/documents.js?v=20261230a"></script>
+<script src="js/app.js?v=20261230a"></script>
 </body>
 </html>

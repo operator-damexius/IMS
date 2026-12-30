@@ -1,7 +1,7 @@
 /* I.M.S. frontend — app shell: navigation (hash routing), health/offline, login & product dialogs, boot. */
 /* ---------- View switching ---------- */
 const VIEW_TITLES = {
-  dashboard: 'Home', inventory: 'Inventory', staging: 'Pattern Staging',
+  dashboard: 'Home', inventory: 'Inventory', documents: 'Documents', staging: 'Pattern Staging',
   production: 'Production Bay', assembly: 'Assembly & Fitment', profile: 'Product Profile',
   jobcosting: 'Job Costing', pos: 'POS / Checkout', payroll: 'Payroll',
   clients: 'Clients', invoices: 'Invoices', expenses: 'Expenses', api: 'API Status', reports: 'Reports', settings: 'Settings',
@@ -25,6 +25,7 @@ function showView(name, push = true) {
       <p class="card-sub">Next increment — this screen is scaffolded and will be wired to the API next.</p></div></header></article>`;
   }
   if (name === 'inventory') renderProducts();
+  if (name === 'documents') loadDocuments();
   if (name === 'dashboard') renderDashboard();
   if (name === 'pos') renderPos();
   if (name === 'reports') loadJournal();
