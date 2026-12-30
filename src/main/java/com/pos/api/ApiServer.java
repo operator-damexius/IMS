@@ -101,14 +101,14 @@ public class ApiServer {
     private static void getProducts(Context ctx) throws Exception {
         String q = ctx.queryParam("q");
         List<Map<String,Object>> out=new ArrayList<>();
-        String sql="SELECT p.id,p.sku,p.name,p.retail_price,p.avg_cost,p.category,p.reorder_level,COALESCE(SUM(sl.quantity_change),0) as stock FROM products p LEFT JOIN stock_ledger sl ON sl.product_id=p.id GROUP BY p.id LIMIT "+qLimit(ctx,200);
-        if(q!=null && !q.isBlank()) sql="SELECT p.id,p.sku,p.name,p.retail_price,p.avg_cost,p.category,p.reorder_level,COALESCE(SUM(sl.quantity_change),0) as stock FROM products p LEFT JOIN stock_ledger sl ON sl.product_id=p.id WHERE LOWER(p.name) LIKE ? OR LOWER(p.sku) LIKE ? GROUP BY p.id LIMIT "+qLimit(ctx,200);
+        String sql="SELECT p.id,p.sku,p.barcode,p.name,p.retail_price,p.avg_cost,p.category,p.reorder_level,COALESCE(SUM(sl.quantity_change),0) as stock FROM products p LEFT JOIN stock_ledger sl ON sl.product_id=p.id GROUP BY p.id LIMIT "+qLimit(ctx,200);
+        if(q!=null && !q.isBlank()) sql="SELECT p.id,p.sku,p.barcode,p.name,p.retail_price,p.avg_cost,p.category,p.reorder_level,COALESCE(SUM(sl.quantity_change),0) as stock FROM products p LEFT JOIN stock_ledger sl ON sl.product_id=p.id WHERE LOWER(p.name) LIKE ? OR LOWER(p.sku) LIKE ? OR LOWER(p.barcode) LIKE ? GROUP BY p.id LIMIT "+qLimit(ctx,200);
         try(var conn=DatabaseManager.connect(); var ps=q!=null&&!q.isBlank()?conn.prepareStatement(sql):conn.prepareStatement(sql)){
-            if(q!=null&&!q.isBlank()){ String like="%"+q.toLowerCase()+"%"; ps.setString(1,like); ps.setString(2,like); }
+            if(q!=null&&!q.isBlank()){ String like="%"+q.toLowerCase()+"%"; ps.setString(1,like); ps.setString(2,like); ps.setString(3,like); }
             try(var rs=ps.executeQuery()){
                 while(rs.next()){
                     Map<String,Object> m=new LinkedHashMap<>();
-                    m.put("id",rs.getString("id")); m.put("sku",rs.getString("sku")); m.put("name",rs.getString("name"));
+                    m.put("id",rs.getString("id")); m.put("sku",rs.getString("sku")); m.put("barcode",rs.getString("barcode")); m.put("name",rs.getString("name"));
                     m.put("retail_price",rs.getDouble("retail_price")); m.put("avg_cost",rs.getDouble("avg_cost"));
                     m.put("category",rs.getString("category")); m.put("reorder_level",rs.getInt("reorder_level")); m.put("stock",rs.getDouble("stock"));
                     out.add(m);

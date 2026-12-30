@@ -108,6 +108,7 @@ public class DatabaseManager {
                     stmt.execute("PRAGMA synchronous = NORMAL;");
                 }
                 stmt.execute("PRAGMA foreign_keys = ON;");
+                stmt.execute("PRAGMA busy_timeout = 5000;");
             }
             return conn;
         } catch (Exception e) {

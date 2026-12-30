@@ -1,5 +1,12 @@
 # Live business data - never commit (database, logs, receipts, reports, backups)
 data/
+*.db
+*.db-wal
+*.db-shm
+dms/
+uploads/
+.env
+*.key
 target/
 test_pos.db
 DAMEX_POS_ACCESS_AND_CREDENTIALS.pdf
