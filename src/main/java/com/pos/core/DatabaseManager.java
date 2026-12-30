@@ -207,6 +207,39 @@ public class DatabaseManager {
             " net REAL NOT NULL," +
             " notes TEXT," +
             " created_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
+            ");",
+            "CREATE TABLE IF NOT EXISTS documents (" +
+            " id TEXT PRIMARY KEY," +
+            " doc_code TEXT UNIQUE NOT NULL," +
+            " title TEXT NOT NULL," +
+            " doc_type TEXT NOT NULL CHECK (doc_type IN ('DRAWING','BOM','PO','RECEIPT','Z_REPORT','ISO','OTHER'))," +
+            " entity_type TEXT," +
+            " entity_id TEXT," +
+            " current_version INTEGER NOT NULL DEFAULT 1," +
+            " status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT','PENDING_APPROVAL','VERIFIED','APPROVED','ARCHIVED'))," +
+            " created_by TEXT NOT NULL," +
+            " created_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
+            ");",
+            "CREATE TABLE IF NOT EXISTS document_versions (" +
+            " id TEXT PRIMARY KEY," +
+            " document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE," +
+            " version_num INTEGER NOT NULL," +
+            " original_filename TEXT NOT NULL," +
+            " storage_path TEXT NOT NULL," +
+            " sha256 TEXT NOT NULL," +
+            " mime_type TEXT," +
+            " size_bytes INTEGER NOT NULL," +
+            " uploaded_by TEXT NOT NULL," +
+            " uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP," +
+            " UNIQUE (document_id, version_num)" +
+            ");",
+            "CREATE TABLE IF NOT EXISTS document_audit_log (" +
+            " id TEXT PRIMARY KEY," +
+            " document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE," +
+            " action TEXT NOT NULL CHECK (action IN ('UPLOAD','NEW_VERSION','STATUS_CHANGE','DOWNLOAD','DELETE'))," +
+            " actor TEXT NOT NULL," +
+            " details_json TEXT," +
+            " created_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
             ");"
         };
 

@@ -63,6 +63,12 @@ public class ApiServer {
             .post("/api/sales/checkout", ApiServer::checkout)
             .post("/api/backup", ApiServer::backup)
             .get("/api/reports/z", ApiServer::zReport)
+            .post("/api/dms/documents", ApiServer::dmsCreate)
+            .get("/api/dms/documents", ApiServer::dmsList)
+            .get("/api/dms/documents/{id}", ApiServer::dmsGet)
+            .post("/api/dms/documents/{id}/versions", ApiServer::dmsAddVersion)
+            .get("/api/dms/documents/{id}/download", ApiServer::dmsDownload)
+            .patch("/api/dms/documents/{id}/status", ApiServer::dmsSetStatus)
             .get("/api/auth/users", ApiServer::listUsers)
             .post("/api/auth/login", ApiServer::login)
             .post("/api/auth/logout", ApiServer::logout)
@@ -233,6 +239,39 @@ public class ApiServer {
         if(pdfFile!=null) out.put("pdf", pdfFile.getAbsolutePath());
         ctx.json(out);
     }
+    private static String dmsActor(Context ctx){ String u=tokenUser(bearerToken(ctx)); return u!=null?u:"api"; }
+    private static byte[] dmsFileBytes(Context ctx) throws Exception { var f=ctx.uploadedFile("file"); if(f==null) return null; try(var in=f.content()){ return in.readAllBytes(); } }
+    private static void dmsCreate(Context ctx) throws Exception {
+        var f=ctx.uploadedFile("file"); if(f==null){ bad(ctx,"file part is required."); return; }
+        String docType=ctx.formParam("doc_type"); if(docType==null||docType.isBlank()) docType="OTHER";
+        if(!DmsService.DOC_TYPES.contains(docType)){ bad(ctx,"Invalid doc_type."); return; }
+        Map<String,Object> doc;
+        try{ doc=DmsService.createDocument(dmsFileBytes(ctx), f.filename(), f.contentType(), docType, ctx.formParam("title"), ctx.formParam("entity_type"), ctx.formParam("entity_id"), dmsActor(ctx)); }
+        catch(IllegalArgumentException ex){ bad(ctx,ex.getMessage()); return; }
+        ctx.status(201).json(doc);
+    }
+    private static void dmsList(Context ctx) throws Exception { ctx.json(DmsService.listDocuments(ctx.queryParam("doc_type"), ctx.queryParam("entity_type"), ctx.queryParam("entity_id"), ctx.queryParam("status"), ctx.queryParam("q"))); }
+    private static void dmsGet(Context ctx) throws Exception { var doc=DmsService.getDocument(ctx.pathParam("id")); if(doc==null){ ctx.status(404).json(Map.of("error","document not found")); return; } ctx.json(doc); }
+    private static void dmsAddVersion(Context ctx) throws Exception {
+        var f=ctx.uploadedFile("file"); if(f==null){ bad(ctx,"file part is required."); return; }
+        var doc=DmsService.addVersion(ctx.pathParam("id"), dmsFileBytes(ctx), f.filename(), f.contentType(), dmsActor(ctx));
+        if(doc==null){ ctx.status(404).json(Map.of("error","document not found")); return; }
+        ctx.json(doc);
+    }
+    private static void dmsDownload(Context ctx) throws Exception {
+        Integer v=null; String qp=ctx.queryParam("version"); if(qp!=null){ try{ v=Integer.parseInt(qp); }catch(Exception ignored){} }
+        var dl=DmsService.download(ctx.pathParam("id"), v, dmsActor(ctx));
+        if(dl==null){ ctx.status(404).json(Map.of("error","document/version not found")); return; }
+        ctx.header("Content-Disposition","attachment; filename=\""+(dl.filename()!=null?dl.filename().replace("\"",""):"download")+"\"");
+        ctx.result(java.nio.file.Files.newInputStream(dl.path()));
+    }
+    private static void dmsSetStatus(Context ctx) throws Exception {
+        Map b=MAPPER.readValue(ctx.body(), Map.class); String st=strOrNull(b,"status");
+        if(st==null||!DmsService.STATUSES.contains(st)){ bad(ctx,"Invalid status."); return; }
+        var doc=DmsService.setStatus(ctx.pathParam("id"), st, dmsActor(ctx));
+        if(doc==null){ ctx.status(404).json(Map.of("error","document not found")); return; }
+        ctx.json(doc);
+    }
     private static void backup(Context ctx) throws Exception { var f=BackupService.backupDb(); ctx.json(Map.of("file",f.getAbsolutePath())); }
     private static void zReport(Context ctx) throws Exception { var f=ZReportService.generateZReport(); ctx.json(Map.of("file",f.getAbsolutePath())); }
     private static void listUsers(Context ctx) throws Exception { var users=AuthService.listUsers(); List<Map> out=new ArrayList<>(); for(var u:users) out.add(Map.of("id",u.id,"username",u.username,"role",u.role)); ctx.json(out); }
@@ -272,5 +311,5 @@ public class ApiServer {
         }
         ctx.json(out);
     }
-    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","PUT /api/products/{id}","DELETE /api/products/{id}","GET/POST /api/clients","GET/POST /api/invoices","GET/POST /api/expenses","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","GET /api/auth/users","POST /api/auth/login","POST /api/auth/logout","GET /api/auth/me","GET/POST /api/payroll/employees","GET /api/payroll/runs?limit=","POST /api/payroll/run","GET /api/system/status","GET /api/system/history?limit=","GET /api/docs"))); }
+    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","PUT /api/products/{id}","DELETE /api/products/{id}","GET/POST /api/clients","GET/POST /api/invoices","GET/POST /api/expenses","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","POST/GET /api/dms/documents","GET /api/dms/documents/{id}","POST /api/dms/documents/{id}/versions","GET /api/dms/documents/{id}/download?version=","PATCH /api/dms/documents/{id}/status","GET /api/auth/users","POST /api/auth/login","POST /api/auth/logout","GET /api/auth/me","GET/POST /api/payroll/employees","GET /api/payroll/runs?limit=","POST /api/payroll/run","GET /api/system/status","GET /api/system/history?limit=","GET /api/docs"))); }
 }
