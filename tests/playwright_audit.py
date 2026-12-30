@@ -94,18 +94,12 @@ with sync_playwright() as p:
     # All remaining screens render without errors
     for view, table in [('staging', '#stagingTable'), ('production', '#prodTable'),
                         ('assembly', '#qcTable'), ('jobcosting', '#costTable'),
-                        ('payroll', '#employeesTable'), ('api', '#apiEndpointsTable'), ('settings', '#settingsForm')]:
+                        ('documents', '#docsTable'), ('api', '#apiEndpointsTable'), ('settings', '#settingsForm')]:
         page.click(f'[data-view="{view}"]')
         page.wait_for_timeout(700)
         n = page.locator(f'{table} tbody tr').count() if 'Table' in table else 1
         print(f'View {view}: rows={n}')
         page.screenshot(path=f'{OUT}/07-{view}.png', full_page=True)
-    # Payroll dialogs open (no submit against live data)
-    if page.locator('#btnAddEmployee').is_visible():
-        page.click('#btnAddEmployee'); page.wait_for_timeout(300)
-        print('Employee dialog open:', page.locator('#employeeDialog').evaluate('d => d.open'))
-        page.click('#employeeCancel'); page.wait_for_timeout(200)
-
     # Mobile viewport
     page.set_viewport_size({'width': 390, 'height': 844})
     page.click('[data-view="dashboard"]')

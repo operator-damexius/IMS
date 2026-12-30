@@ -244,8 +244,6 @@ public class PosDashboard extends JFrame {
         JButton prodRefresh = createGhostButton("REFRESH"); prodRefresh.setPreferredSize(refreshBtnSize); prodRefresh.setMinimumSize(refreshBtnSize); prodRefresh.setMaximumSize(refreshBtnSize); prodRefresh.addActionListener(e -> withProgress("PRODUCTION","Loading production data...", d-> loadProduction())); prodBtns.add(prodRefresh);
         prodTab.add(prodBtns, BorderLayout.SOUTH);
         tabs.addTab("PRODUCTION", prodTab);
-        tabs.addTab("PAYROLL", new com.pos.ui.panels.PayrollPanel());
-
         JPanel dashTab = createCard(); dashTab.setLayout(new BorderLayout(0,0));
         dashTab.add(createCardHeader("DASHBOARD | OEE & CHARTS", "JFreeChart | OEE = Availability x Performance x Quality"), BorderLayout.NORTH);
         DashboardChartPanel chartPanel = new DashboardChartPanel();
@@ -276,13 +274,13 @@ public class PosDashboard extends JFrame {
         JLabel railSub = new JLabel("Manufacturing Suite"); railSub.setFont(new Font(FONT_MAIN, Font.PLAIN, 10)); railSub.setForeground(TEXT_SECONDARY); railSub.setBorder(new EmptyBorder(0,6,10,0)); rail.add(railSub);
         java.util.List<JButton> railBtns = new java.util.ArrayList<>();
         java.util.function.Consumer<JButton> railItem = labelBtn -> { labelBtn.setMaximumSize(new Dimension(172, 36)); railBtns.add(labelBtn); rail.add(labelBtn); rail.add(Box.createVerticalStrut(2)); };
-        Runnable syncRail = () -> { int si = tabs.getSelectedIndex(); for(int i=0;i<railBtns.size();i++){ boolean on = (i==1 && si==0) || (i==2 && si==3) || (i==3 && si==1) || (i==4 && si==2) || (i==5 && si==5); railBtns.get(i).setBackground(on ? new Color(30,64,175) : NAVY_DARK); } };
+        Runnable syncRail = () -> { int si = tabs.getSelectedIndex(); for(int i=0;i<railBtns.size();i++){ boolean on = (i==1 && si==0) || (i==2 && si==3) || (i==3 && si==1) || (i==4 && si==2) || (i==5 && si==4); railBtns.get(i).setBackground(on ? new Color(30,64,175) : NAVY_DARK); } };
         JButton rCatalog = railButton("CATALOG"); rCatalog.addActionListener(e->{ if(searchField!=null) searchField.requestFocusInWindow(); }); railItem.accept(rCatalog);
         JButton rCart = railButton("POS / CART"); rCart.addActionListener(e->{ tabs.setSelectedIndex(0); syncRail.run(); }); railItem.accept(rCart);
         JButton rProd = railButton("PRODUCTION"); rProd.addActionListener(e->{ tabs.setSelectedIndex(3); syncRail.run(); }); railItem.accept(rProd);
         JButton rLedger = railButton("LEDGER"); rLedger.addActionListener(e->{ tabs.setSelectedIndex(1); syncRail.run(); }); railItem.accept(rLedger);
         JButton rJournal = railButton("JOURNAL"); rJournal.addActionListener(e->{ tabs.setSelectedIndex(2); syncRail.run(); }); railItem.accept(rJournal);
-        JButton rDash = railButton("DASHBOARD"); rDash.addActionListener(e->{ tabs.setSelectedIndex(5); syncRail.run(); refreshDashboardKpis(); }); railItem.accept(rDash);
+        JButton rDash = railButton("DASHBOARD"); rDash.addActionListener(e->{ tabs.setSelectedIndex(4); syncRail.run(); refreshDashboardKpis(); }); railItem.accept(rDash);
         JButton rDms = railButton("DOCUMENTS (DMS)"); rDms.addActionListener(e-> showDmsWorkbench()); railItem.accept(rDms);
         rail.add(Box.createVerticalStrut(10));
         JButton rZ = railButton("Z-REPORT"); rZ.addActionListener(e-> withProgress("Z-REPORT","Generating daily close...", d-> generateZReport())); railItem.accept(rZ);

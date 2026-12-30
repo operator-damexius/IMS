@@ -39,7 +39,7 @@ public class ApiServer {
                 if(p.equals("/api/health") || p.equals("/api/auth/login") || p.equals("/api/docs")) return;
                 String tok=bearerToken(ctx);
                 if(tok==null || tokenUser(tok)==null){
-                    ctx.status(401).json(Map.of("error","unauthorized — sign in required"));
+                    ctx.status(401).json(Map.of("error","unauthorized â€” sign in required"));
                     ctx.skipRemainingHandlers();
                 }
             })
@@ -73,10 +73,6 @@ public class ApiServer {
             .post("/api/auth/login", ApiServer::login)
             .post("/api/auth/logout", ApiServer::logout)
             .get("/api/auth/me", ApiServer::me)
-            .get("/api/payroll/employees", ApiServer::listEmployees)
-            .post("/api/payroll/employees", ApiServer::addEmployee)
-            .get("/api/payroll/runs", ApiServer::listPayroll)
-            .post("/api/payroll/run", ApiServer::runPayroll)
             .get("/api/system/status", ApiServer::systemStatus)
             .get("/api/system/history", ApiServer::systemHistory)
             .get("/api/docs", ApiServer::docs)
@@ -205,7 +201,7 @@ public class ApiServer {
     private static void checkout(Context ctx) throws Exception {
         Map body=MAPPER.readValue(ctx.body(), Map.class);
         List<Map> items=(List<Map>)body.get("items");
-        if(items==null || items.isEmpty()){ bad(ctx,"Cart is empty — items are required."); return; }
+        if(items==null || items.isEmpty()){ bad(ctx,"Cart is empty â€” items are required."); return; }
         List<SalesService.CartItem> cart=new ArrayList<>();
         for(Map it: items){
             String pid2=strOrNull(it,"product_id"); Double q2=numOrNull(it,"qty"), p2=numOrNull(it,"unit_price");
@@ -277,15 +273,11 @@ public class ApiServer {
     private static void listUsers(Context ctx) throws Exception { var users=AuthService.listUsers(); List<Map> out=new ArrayList<>(); for(var u:users) out.add(Map.of("id",u.id,"username",u.username,"role",u.role)); ctx.json(out); }
     private static void login(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); var u=AuthService.login((String)b.get("username"), (String)b.get("password")); if(u==null){ ctx.status(401).json(Map.of("error","invalid credentials")); return; } ensureTokenTable(); String tok=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO auth_tokens(token,username) VALUES(?,?)")){ ps.setString(1,tok); ps.setString(2,u.username); ps.executeUpdate(); } ctx.json(Map.of("token",tok,"id",u.id,"username",u.username,"role",u.role)); }
     private static void logout(Context ctx) throws Exception { String tok=bearerToken(ctx); if(tok!=null){ ensureTokenTable(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("DELETE FROM auth_tokens WHERE token=?")){ ps.setString(1,tok); ps.executeUpdate(); } } ctx.json(Map.of("ok",true)); }
-    private static void me(Context ctx) { String user=tokenUser(bearerToken(ctx)); if(user==null){ ctx.status(401).json(Map.of("error","unauthorized — sign in required")); return; } ctx.json(Map.of("username",user)); }
-    private static void listEmployees(Context ctx) throws Exception { List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT id,name,role,base_salary FROM employees ORDER BY name")){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("name",rs.getString(2)); m.put("role",rs.getString(3)); m.put("base_salary",rs.getDouble(4)); out.add(m); } } ctx.json(out); }
-    private static void addEmployee(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); if(strOrNull(b,"name")==null||strOrNull(b,"name").isBlank()){ bad(ctx,"Employee name is required."); return; } String id=UUID.randomUUID().toString(); try(var c=DatabaseManager.connect(); var ps=c.prepareStatement("INSERT INTO employees(id,name,role,base_salary) VALUES(?,?,?,?)")){ ps.setString(1,id); ps.setString(2,(String)b.get("name")); ps.setString(3,(String)b.getOrDefault("role","STAFF")); ps.setDouble(4,((Number)b.getOrDefault("base_salary",0)).doubleValue()); ps.executeUpdate(); } ctx.status(201).json(Map.of("id",id)); }
-    private static void listPayroll(Context ctx) throws Exception { int limit=200; try{ limit=Integer.parseInt(ctx.queryParam("limit")!=null?ctx.queryParam("limit"):"200"); }catch(Exception ignored){} List<Map<String,Object>> out=new ArrayList<>(); try(var c=DatabaseManager.connect(); var st=c.createStatement(); var rs=st.executeQuery("SELECT pr.id,e.name,pr.period,pr.gross,pr.deductions,pr.net,pr.notes FROM payroll_runs pr JOIN employees e ON e.id=pr.employee_id ORDER BY pr.created_at DESC LIMIT "+Math.min(limit,500))){ while(rs.next()){ Map<String,Object> m=new LinkedHashMap<>(); m.put("id",rs.getString(1)); m.put("employee",rs.getString(2)); m.put("period",rs.getString(3)); m.put("gross",rs.getDouble(4)); m.put("deductions",rs.getDouble(5)); m.put("net",rs.getDouble(6)); m.put("notes",rs.getString(7)); out.add(m); } } ctx.json(out); }
-    private static void runPayroll(Context ctx) throws Exception { Map b=MAPPER.readValue(ctx.body(), Map.class); String empId=strOrNull(b,"employee_id"); Double ded=numOrNull(b,"deductions"); if(empId==null||empId.isBlank()){ bad(ctx,"employee_id is required."); return; } if(!rowExists("SELECT 1 FROM employees WHERE id=?",empId)){ ctx.status(404).json(Map.of("error","employee not found")); return; } if(ded==null||ded<=0){ bad(ctx,"deductions must be greater than 0 (journal requires a deductions line)."); return; } if(numOrNull(b,"gross")==null||numOrNull(b,"gross")<0){ bad(ctx,"gross is required and must be >= 0."); return; } String id=PayrollService.runPayroll(empId, (String)b.get("period"), numOrNull(b,"gross"), ded, (String)b.getOrDefault("notes","API payroll")); ctx.status(201).json(Map.of("id",id)); }
+    private static void me(Context ctx) { String user=tokenUser(bearerToken(ctx)); if(user==null){ ctx.status(401).json(Map.of("error","unauthorized â€” sign in required")); return; } ctx.json(Map.of("username",user)); }
     private static final java.time.Instant SERVER_STARTED = java.time.Instant.now();
     private static void systemStatus(Context ctx) throws Exception {
         Map<String,Object> counts=new LinkedHashMap<>();
-        String[] tables={"products","clients","invoices","expenses","employees","users","sales_orders","stock_ledger","journal_entries","payroll_runs","auth_tokens","work_orders"};
+        String[] tables={"products","clients","invoices","expenses","users","sales_orders","stock_ledger","journal_entries","auth_tokens","work_orders"};
         try(var c=DatabaseManager.connect()){
             for(String t: tables){
                 try(var st=c.createStatement(); var rs=st.executeQuery("SELECT COUNT(*) FROM "+t)){ counts.put(t, rs.next()?rs.getInt(1):0); }
@@ -311,5 +303,5 @@ public class ApiServer {
         }
         ctx.json(out);
     }
-    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","PUT /api/products/{id}","DELETE /api/products/{id}","GET/POST /api/clients","GET/POST /api/invoices","GET/POST /api/expenses","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","POST/GET /api/dms/documents","GET /api/dms/documents/{id}","POST /api/dms/documents/{id}/versions","GET /api/dms/documents/{id}/download?version=","PATCH /api/dms/documents/{id}/status","GET /api/auth/users","POST /api/auth/login","POST /api/auth/logout","GET /api/auth/me","GET/POST /api/payroll/employees","GET /api/payroll/runs?limit=","POST /api/payroll/run","GET /api/system/status","GET /api/system/history?limit=","GET /api/docs"))); }
+    private static void docs(Context ctx){ ctx.json(Map.of("endpoints", List.of("GET /api/health","GET /api/products?q=&limit=","POST /api/products","PUT /api/products/{id}","DELETE /api/products/{id}","GET/POST /api/clients","GET/POST /api/invoices","GET/POST /api/expenses","GET /api/ledger?limit=","GET /api/journal?limit=","GET/POST /api/settings","POST /api/stock/in","POST /api/stock/adjust","POST /api/sales/checkout","POST /api/backup","GET /api/reports/z","POST/GET /api/dms/documents","GET /api/dms/documents/{id}","POST /api/dms/documents/{id}/versions","GET /api/dms/documents/{id}/download?version=","PATCH /api/dms/documents/{id}/status","GET /api/auth/users","POST /api/auth/login","POST /api/auth/logout","GET /api/auth/me","GET /api/system/status","GET /api/system/history?limit=","GET /api/docs"))); }
 }

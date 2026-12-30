@@ -7,7 +7,7 @@ async function loadJournal() {
       <tr><td>${escapeHtml(j.posted_at || '—')}</td><td>${escapeHtml(j.ref || '—')}</td><td>${escapeHtml(j.account || '—')}</td>
       <td class="num">${Number(j.debit) ? fmtMoney(j.debit) : ''}</td><td class="num">${Number(j.credit) ? fmtMoney(j.credit) : ''}</td>
       <td>${escapeHtml(j.narration || '—')}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="empty-cell">No journal entries yet — they appear when sales, adjustments, or payroll are posted.</td></tr>';
+      : '<tr><td colspan="6" class="empty-cell">No journal entries yet — they appear when sales or adjustments are posted.</td></tr>';
   } catch { tb.innerHTML = '<tr><td colspan="6" class="empty-cell">Could not load journal (is the API running?).</td></tr>'; }
 }
 $('#btnRefreshJournal').addEventListener('click', loadJournal);

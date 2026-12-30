@@ -79,10 +79,4 @@ public class AccountingService {
         createJournal(conn, referenceNo, "Spoilage/Adjustment Loss",
                 new String[][]{{"5090", String.valueOf(lossCost), "0"}, {"1200", "0", String.valueOf(lossCost)}});
     }
-    public static void postPayroll(Connection conn, String referenceNo, double gross, double deductions, double net, String notes) throws Exception {
-        // Debit Salaries Expense 6010 gross, Credit Deductions as separate, Credit Salaries Payable 2015 net - simplified: Debit 6010 gross, Credit 2015 net, Credit 1010 deductions? Keep balanced: 6010 debit gross = 2015 credit net + 1010 credit deductions
-        double cred1=net, cred2=deductions;
-        createJournal(conn, referenceNo, "Payroll "+notes,
-                new String[][]{{"6010", String.valueOf(gross), "0"}, {"2015", "0", String.valueOf(cred1)}, {"1010", "0", String.valueOf(cred2)}});
-    }
 }

@@ -191,23 +191,7 @@ public class DatabaseManager {
             " key TEXT PRIMARY KEY," +
             " value TEXT NOT NULL" +
             ");",
-            "CREATE TABLE IF NOT EXISTS employees (" +
-            " id TEXT PRIMARY KEY," +
-            " name TEXT NOT NULL," +
-            " role TEXT NOT NULL DEFAULT 'STAFF'," +
-            " base_salary REAL NOT NULL DEFAULT 0," +
-            " created_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
-            ");",
-            "CREATE TABLE IF NOT EXISTS payroll_runs (" +
-            " id TEXT PRIMARY KEY," +
-            " employee_id TEXT NOT NULL REFERENCES employees(id)," +
-            " period TEXT NOT NULL," +
-            " gross REAL NOT NULL," +
-            " deductions REAL NOT NULL DEFAULT 0," +
-            " net REAL NOT NULL," +
-            " notes TEXT," +
-            " created_at DATETIME DEFAULT CURRENT_TIMESTAMP" +
-            ");",
+            // Payroll removed (upgrade plan §4). Legacy tables archived to data/backups/payroll-archive-*/ then dropped in initializeSchema migrations below.
             "CREATE TABLE IF NOT EXISTS documents (" +
             " id TEXT PRIMARY KEY," +
             " doc_code TEXT UNIQUE NOT NULL," +
@@ -247,6 +231,9 @@ public class DatabaseManager {
             for (String ddl : schemaDdl) {
                 stmt.execute(ddl);
             }
+            // Payroll removal migration (plan §4): legacy tables were archived to data/backups/payroll-archive-*/ (CSV) before dropping.
+            stmt.execute("DROP TABLE IF EXISTS payroll_runs");
+            stmt.execute("DROP TABLE IF EXISTS employees");
             seedChartOfAccounts(conn);
             seedSettings(conn);
             ensurePortableDirs();

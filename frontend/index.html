@@ -56,7 +56,6 @@
       <button class="nav-item" data-view="clients"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><circle cx="8.5" cy="10.5" r="2.3"/><path d="M5.5 16.5c.6-1.7 1.8-2.6 3-2.6s2.4.9 3 2.6M14.5 9.5h5M14.5 13h5"/></svg></span> Clients</button>
       <button class="nav-item" data-view="invoices"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21V3z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span> Invoices</button>
       <button class="nav-item" data-view="expenses"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7H4a2 2 0 0 1 0-4h16v4"/><path d="M4 7v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1"/><circle cx="16.5" cy="14" r="1.3"/></svg></span> Expenses</button>
-      <button class="nav-item" data-view="payroll"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 5.9M17.8 15.3c2 .6 3.3 2.2 3.7 4.7"/></svg></span> Payroll</button>
       <div class="nav-group">System</div>
       <button class="nav-item" data-view="api"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span> API Status</button>
       <button class="nav-item" data-view="reports"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span> Reports</button>
@@ -307,25 +306,6 @@
         </article>
       </section>
 
-      <!-- Payroll -->
-      <section class="view" id="view-payroll">
-        <article class="card">
-          <header class="card-head"><div><h2>Employees</h2><p class="card-sub">From <code>GET /api/payroll/employees</code></p></div>
-            <div style="display:flex;gap:8px">
-              <button class="btn btn-ghost" id="btnRefreshPayroll" type="button">Refresh</button>
-              <button class="btn btn-primary" id="btnAddEmployee" type="button">+ Add employee</button>
-            </div></header>
-          <div class="table-wrap"><table class="data-table" id="employeesTable">
-            <thead><tr><th>Name</th><th>Role</th><th class="num">Base salary</th><th></th></tr></thead>
-            <tbody><tr><td colspan="4" class="empty-cell">Loading…</td></tr></tbody></table></div>
-        </article>
-        <article class="card">
-          <header class="card-head"><div><h2>Payroll runs</h2><p class="card-sub">Posted runs also create journal entries (Salaries Expense / Salaries Payable)</p></div></header>
-          <div class="table-wrap"><table class="data-table" id="runsTable">
-            <thead><tr><th>Employee</th><th>Period</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net</th><th>Notes</th></tr></thead>
-            <tbody><tr><td colspan="6" class="empty-cell">Loading…</td></tr></tbody></table></div>
-        </article>
-      </section>
       <!-- POS / checkout view -->
       <section class="view" id="view-pos">
         <div class="pos-layout">
@@ -526,38 +506,7 @@
   </form>
 </dialog>
 
-<!-- Add employee dialog (POST /api/payroll/employees) -->
-<dialog id="employeeDialog" class="dialog">
-  <form id="employeeForm">
-    <div class="dialog-head"><span class="dialog-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5 1.4 0 2.7.3 3.8 1"/><path d="M18 15v6M15 18h6"/></svg></span><div class="dialog-titles"><h2>Add employee</h2><p class="dialog-sub">New staff member for payroll.</p></div><button class="dialog-x js-close" type="button" aria-label="Close dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <label>Name<input name="name" required></label>
-    <label>Role<input name="role" value="STAFF"></label>
-    <label>Base salary (₱)<input name="base_salary" type="number" step="0.01" min="0" value="0"></label>
-    <p class="form-error" id="employeeError" role="alert"></p>
-    <div class="dialog-actions">
-      <button class="btn btn-ghost" type="button" id="employeeCancel">Cancel</button>
-      <button class="btn btn-primary" type="submit">Add employee</button>
-    </div>
-  </form>
-</dialog>
 
-<!-- Run payroll dialog (POST /api/payroll/run) -->
-<dialog id="payrollDialog" class="dialog">
-  <form id="payrollForm">
-    <div class="dialog-head"><span class="dialog-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 12h.01M18 12h.01"/></svg></span><div class="dialog-titles"><h2>Run payroll</h2><p class="dialog-sub"><span id="payrollEmployeeName"></span></p></div><button class="dialog-x js-close" type="button" aria-label="Close dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <input type="hidden" name="employee_id" id="payrollEmployeeId">
-    <label>Period (YYYY-MM)<input name="period" required pattern="\d{4}-\d{2}" placeholder="2026-12"></label>
-    <label>Gross pay (₱)<input name="gross" type="number" step="0.01" min="0" required></label>
-    <label>Deductions (₱)<input name="deductions" type="number" step="0.01" min="0" value="0"></label>
-    <p class="card-sub">Note: deductions must be greater than 0 — the backend journal rejects a zero deductions line.</p>
-    <label>Notes<input name="notes" value="API payroll"></label>
-    <p class="form-error" id="payrollError" role="alert"></p>
-    <div class="dialog-actions">
-      <button class="btn btn-ghost" type="button" id="payrollCancel">Cancel</button>
-      <button class="btn btn-primary" type="submit">Post payroll</button>
-    </div>
-  </form>
-</dialog>
 
 <!-- Legal viewer (EULA / Privacy, local text files) -->
 <dialog id="legalDialog" class="dialog dialog-wide">
@@ -629,14 +578,13 @@
 <script src="js/dashboard.js?v=20261230a"></script>
 <script src="js/pos.js?v=20261229a"></script>
 <script src="js/stock.js?v=20261229a"></script>
-<script src="js/reports.js?v=20261229a"></script>
+<script src="js/reports.js?v=20261230b"></script>
 <script src="js/boards.js?v=20261229a"></script>
-<script src="js/payroll.js?v=20261229a"></script>
 <script src="js/business.js?v=20261229a"></script>
 <script src="js/system.js?v=20261229a"></script>
 <script src="js/settings.js?v=20261230a"></script>
 <script src="js/profile.js?v=20261229a"></script>
 <script src="js/documents.js?v=20261230a"></script>
-<script src="js/app.js?v=20261230a"></script>
+<script src="js/app.js?v=20261230b"></script>
 </body>
 </html>

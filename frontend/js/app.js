@@ -3,7 +3,7 @@
 const VIEW_TITLES = {
   dashboard: 'Home', inventory: 'Inventory', documents: 'Documents', staging: 'Pattern Staging',
   production: 'Production Bay', assembly: 'Assembly & Fitment', profile: 'Product Profile',
-  jobcosting: 'Job Costing', pos: 'POS / Checkout', payroll: 'Payroll',
+  jobcosting: 'Job Costing', pos: 'POS / Checkout',
   clients: 'Clients', invoices: 'Invoices', expenses: 'Expenses', api: 'API Status', reports: 'Reports', settings: 'Settings',
 };
 function showView(name, push = true) {
@@ -34,7 +34,6 @@ function showView(name, push = true) {
   if (name === 'assembly') renderQc();
   if (name === 'jobcosting') renderJobCosting();
   if (name === 'profile') renderProfileView();
-  if (name === 'payroll') loadPayroll();
   if (name === 'clients') loadClients();
   if (name === 'invoices') loadInvoices();
   if (name === 'expenses') loadExpenses();
