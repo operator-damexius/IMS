@@ -6,6 +6,7 @@ import com.pos.core.AuthService;
 import com.pos.core.BackupService;
 import com.pos.core.CleanupService;
 import com.pos.core.DatabaseManager;
+import com.pos.core.DmsService;
 import com.pos.core.PdfReceiptService;
 import com.pos.core.PrinterService;
 import com.pos.core.ProductionService;
@@ -65,6 +66,10 @@ public class PosDashboard extends JFrame {
     private DefaultTableModel journalModel;
     private JTextArea journalLinesArea;
 
+    private JLabel kpiActiveWo, kpiPlantOutput, kpiInvStatus, kpiDmsPending, footDmsLabel, footPrinterLabel, globalSearchLabel;
+    private JTextField globalSearchField;
+    private JPanel dashKpiPanel;
+
     private JTable woTable;
     private DefaultTableModel woModel;
     private JTable bomTable;
@@ -99,7 +104,13 @@ public class PosDashboard extends JFrame {
         header.setBorder(new EmptyBorder(10, 20, 10, 20)); // PAD=20, aligned with page content
         JPanel headerLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         headerLeft.setBackground(NAVY_DARK); headerLeft.setOpaque(true);
-        // Title removed per user request - header left now empty
+        // Global search (Ctrl+K): searches the catalog
+        globalSearchField = new JTextField(15);
+        globalSearchField.setMaximumSize(new Dimension(170, 28));
+        globalSearchField.setToolTipText("Search catalog (Ctrl+K)");
+        globalSearchField.setFont(new Font(FONT_MAIN, Font.PLAIN, 11));
+        globalSearchField.addActionListener(e->{ String q=globalSearchField.getText(); if(searchField!=null){ searchField.setText(q); searchField.requestFocusInWindow(); } try{ loadProducts(); }catch(Exception ignored){} });
+        headerLeft.add(globalSearchField);
         JPanel headerRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         headerRight.setBackground(NAVY_DARK); headerRight.setOpaque(true);
         userLabel = new JLabel(currentUser.username + " [" + currentUser.role + "]");
@@ -224,6 +235,7 @@ public class PosDashboard extends JFrame {
 
         productionPanel = new ProductionPanel(); woTable = productionPanel.getWoTable(); woModel = productionPanel.getWoModel(); bomTable = productionPanel.getBomTable(); bomModel = productionPanel.getBomModel();
         woTable.setRowHeight(21); woTable.setFont(new Font(FONT_MAIN, Font.PLAIN, 10)); bomTable.setRowHeight(21); bomTable.setFont(new Font(FONT_MAIN, Font.PLAIN, 10));
+        if(woTable.getColumnCount()>5) woTable.getColumnModel().getColumn(5).setCellRenderer(new javax.swing.table.DefaultTableCellRenderer(){ public java.awt.Component getTableCellRendererComponent(JTable t,Object v,boolean sel,boolean foc,int r,int c){ JProgressBar pb=new JProgressBar(0,100); pb.setValue(v instanceof Number?((Number)v).intValue():0); pb.setStringPainted(true); pb.setForeground(v instanceof Number && ((Number)v).intValue()>=100?SUCCESS:NAVY); if(sel) pb.setBackground(t.getSelectionBackground()); return pb; } });
         JPanel prodTab = productionPanel;
         JPanel prodBtns = new JPanel(new FlowLayout(FlowLayout.LEFT,6,5)); prodBtns.setBackground(CARD_BG); prodBtns.setBorder(new MatteBorder(1,0,0,0, BORDER_BLUE));
         JButton woCreate = createPrimaryButton("CREATE WO", NAVY); woCreate.setPreferredSize(refreshBtnSize); woCreate.setMinimumSize(refreshBtnSize); woCreate.setMaximumSize(refreshBtnSize); woCreate.addActionListener(e -> dialogCreateWO()); prodBtns.add(woCreate);
@@ -238,12 +250,13 @@ public class PosDashboard extends JFrame {
         dashTab.add(createCardHeader("DASHBOARD | OEE & CHARTS", "JFreeChart | OEE = Availability x Performance x Quality"), BorderLayout.NORTH);
         DashboardChartPanel chartPanel = new DashboardChartPanel();
         JPanel oeeWrapper = new JPanel(new BorderLayout(0,0)); oeeWrapper.setBackground(Color.WHITE);
+        oeeWrapper.add(dashKpiPanel(), BorderLayout.NORTH);
         oeeWrapper.add(chartPanel, BorderLayout.CENTER);
         JPanel oeeBar = DashboardChartPanel.createOeePanel(hmiPanel.getCycles(), hmiPanel.getMode());
         oeeWrapper.add(oeeBar, BorderLayout.SOUTH);
         dashTab.add(oeeWrapper, BorderLayout.CENTER);
         JPanel dashBtns = new JPanel(new FlowLayout(FlowLayout.LEFT,6,5)); dashBtns.setBackground(CARD_BG); dashBtns.setBorder(new MatteBorder(1,0,0,0, BORDER_BLUE));
-        JButton dashRefresh = createSecondaryButton("REFRESH CHARTS"); dashRefresh.setPreferredSize(refreshBtnSize); dashRefresh.setMinimumSize(refreshBtnSize); dashRefresh.setMaximumSize(refreshBtnSize); dashRefresh.addActionListener(e -> { dashTab.removeAll(); dashTab.add(createCardHeader("DASHBOARD | OEE & CHARTS", "JFreeChart | OEE = Availability x Performance x Quality"), BorderLayout.NORTH); DashboardChartPanel cp=new DashboardChartPanel(); JPanel ow=new JPanel(new BorderLayout(0,0)); ow.setBackground(Color.WHITE); ow.add(cp, BorderLayout.CENTER); ow.add(DashboardChartPanel.createOeePanel(hmiPanel.getCycles(), hmiPanel.getMode()), BorderLayout.SOUTH); dashTab.add(ow, BorderLayout.CENTER); dashTab.add(dashBtns, BorderLayout.SOUTH); dashTab.revalidate(); dashTab.repaint(); }); dashBtns.add(dashRefresh);
+        JButton dashRefresh = createSecondaryButton("REFRESH CHARTS"); dashRefresh.setPreferredSize(refreshBtnSize); dashRefresh.setMinimumSize(refreshBtnSize); dashRefresh.setMaximumSize(refreshBtnSize); dashRefresh.addActionListener(e -> { dashTab.removeAll(); dashTab.add(createCardHeader("DASHBOARD | OEE & CHARTS", "JFreeChart | OEE = Availability x Performance x Quality"), BorderLayout.NORTH); DashboardChartPanel cp=new DashboardChartPanel(); JPanel ow=new JPanel(new BorderLayout(0,0)); ow.setBackground(Color.WHITE); ow.add(dashKpiPanel(), BorderLayout.NORTH); ow.add(cp, BorderLayout.CENTER); ow.add(DashboardChartPanel.createOeePanel(hmiPanel.getCycles(), hmiPanel.getMode()), BorderLayout.SOUTH); dashTab.add(ow, BorderLayout.CENTER); dashTab.add(dashBtns, BorderLayout.SOUTH); dashTab.revalidate(); dashTab.repaint(); }); dashBtns.add(dashRefresh);
         dashTab.add(dashBtns, BorderLayout.SOUTH);
         tabs.addTab("DASHBOARD", dashTab);
 
@@ -255,13 +268,43 @@ public class PosDashboard extends JFrame {
         });
 
         split.setRightComponent(tabs);
-        add(split, BorderLayout.CENTER);
+
+        // Dark left rail (Track B redesign): primary navigation, Payroll excluded per plan §Phase 3B
+        JPanel rail = new JPanel(); rail.setLayout(new BoxLayout(rail, BoxLayout.Y_AXIS)); rail.setBackground(NAVY_DARK);
+        rail.setBorder(new EmptyBorder(14, 10, 14, 10)); rail.setPreferredSize(new Dimension(192, 0));
+        JLabel railTitle = new JLabel("I.M.S."); railTitle.setFont(new Font(FONT_MAIN, Font.BOLD, 16)); railTitle.setForeground(TEXT_ON_DARK); railTitle.setBorder(new EmptyBorder(0,6,2,0)); rail.add(railTitle);
+        JLabel railSub = new JLabel("Manufacturing Suite"); railSub.setFont(new Font(FONT_MAIN, Font.PLAIN, 10)); railSub.setForeground(TEXT_SECONDARY); railSub.setBorder(new EmptyBorder(0,6,10,0)); rail.add(railSub);
+        java.util.List<JButton> railBtns = new java.util.ArrayList<>();
+        java.util.function.Consumer<JButton> railItem = labelBtn -> { labelBtn.setMaximumSize(new Dimension(172, 36)); railBtns.add(labelBtn); rail.add(labelBtn); rail.add(Box.createVerticalStrut(2)); };
+        Runnable syncRail = () -> { int si = tabs.getSelectedIndex(); for(int i=0;i<railBtns.size();i++){ boolean on = (i==1 && si==0) || (i==2 && si==3) || (i==3 && si==1) || (i==4 && si==2) || (i==5 && si==5); railBtns.get(i).setBackground(on ? new Color(30,64,175) : NAVY_DARK); } };
+        JButton rCatalog = railButton("CATALOG"); rCatalog.addActionListener(e->{ if(searchField!=null) searchField.requestFocusInWindow(); }); railItem.accept(rCatalog);
+        JButton rCart = railButton("POS / CART"); rCart.addActionListener(e->{ tabs.setSelectedIndex(0); syncRail.run(); }); railItem.accept(rCart);
+        JButton rProd = railButton("PRODUCTION"); rProd.addActionListener(e->{ tabs.setSelectedIndex(3); syncRail.run(); }); railItem.accept(rProd);
+        JButton rLedger = railButton("LEDGER"); rLedger.addActionListener(e->{ tabs.setSelectedIndex(1); syncRail.run(); }); railItem.accept(rLedger);
+        JButton rJournal = railButton("JOURNAL"); rJournal.addActionListener(e->{ tabs.setSelectedIndex(2); syncRail.run(); }); railItem.accept(rJournal);
+        JButton rDash = railButton("DASHBOARD"); rDash.addActionListener(e->{ tabs.setSelectedIndex(5); syncRail.run(); refreshDashboardKpis(); }); railItem.accept(rDash);
+        JButton rDms = railButton("DOCUMENTS (DMS)"); rDms.addActionListener(e-> showDmsWorkbench()); railItem.accept(rDms);
+        rail.add(Box.createVerticalStrut(10));
+        JButton rZ = railButton("Z-REPORT"); rZ.addActionListener(e-> withProgress("Z-REPORT","Generating daily close...", d-> generateZReport())); railItem.accept(rZ);
+        JButton rBackup = railButton("BACKUP DB"); rBackup.addActionListener(e-> withProgress("BACKUP","Backing up database...", d-> doBackup())); railItem.accept(rBackup);
+        JButton rSettings = railButton("SETTINGS"); rSettings.addActionListener(e-> showSettings()); railItem.accept(rSettings);
+        rail.add(Box.createVerticalGlue());
+        tabs.addChangeListener(e -> syncRail.run());
+        syncRail.run();
+
+        JPanel body = new JPanel(new BorderLayout(0,0)); body.setBackground(LIGHT_BG);
+        body.add(rail, BorderLayout.WEST);
+        body.add(split, BorderLayout.CENTER);
+        add(body, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0)); footer.setBackground(NAVY_DARK); footer.setBorder(new EmptyBorder(5, 14, 5, 14));
         JLabel foot = new JLabel("I.M.S | MANUFACTURING TERMINAL | data/pos_erp.db | USER: " + currentUser.username);
         foot.setFont(new Font(FONT_MAIN, Font.PLAIN, 12)); foot.setForeground(new Color(170,200,235)); footer.add(foot);
         JLabel logHint = new JLabel("LOGS: data/logs/ | KEYS: data/logs/keylog-*.log");
         logHint.setFont(new Font(FONT_MAIN, Font.PLAIN, 11)); logHint.setForeground(new Color(120,150,180)); footer.add(logHint);
+        footDmsLabel = new JLabel("DMS PENDING: —"); footDmsLabel.setFont(new Font(FONT_MAIN, Font.BOLD, 11)); footDmsLabel.setForeground(new Color(240,200,120)); footer.add(footDmsLabel);
+        footPrinterLabel = new JLabel("PRINTER: —"); footPrinterLabel.setFont(new Font(FONT_MAIN, Font.PLAIN, 11)); footPrinterLabel.setForeground(new Color(170,200,235)); footer.add(footPrinterLabel);
+        new Timer(30000, e -> refreshStatusBar()).start();
         add(footer, BorderLayout.SOUTH);
 
         withProgress("INIT","Loading catalog...", d-> loadProducts());
@@ -437,6 +480,7 @@ public class PosDashboard extends JFrame {
     private void setupKeyboardShortcuts(){
         InputMap im = getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap am = getRootPane().getActionMap();
+        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_K, KeyEvent.CTRL_DOWN_MASK),"globalsearch"); am.put("globalsearch", new AbstractAction(){ public void actionPerformed(java.awt.event.ActionEvent e){ if(globalSearchField!=null){ globalSearchField.requestFocusInWindow(); globalSearchField.selectAll(); } }});
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F2,0),"add"); am.put("add", new AbstractAction(){ public void actionPerformed(java.awt.event.ActionEvent e){ dialogAddProduct(); }});
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F3,0),"edit"); am.put("edit", new AbstractAction(){ public void actionPerformed(java.awt.event.ActionEvent e){ dialogEditProduct(); }});
         im.put(KeyStroke.getKeyStroke(KeyEvent.VK_F4,0),"stockin"); am.put("stockin", new AbstractAction(){ public void actionPerformed(java.awt.event.ActionEvent e){ dialogStockIn(); }});
@@ -650,11 +694,130 @@ public class PosDashboard extends JFrame {
         } catch(Exception e){ journalLinesArea.setText(e.getMessage()); }
     }
 
+    private JButton railButton(String text){
+        JButton b = new JButton(text);
+        b.setFont(new Font(FONT_MAIN, Font.BOLD, 11)); b.setForeground(TEXT_ON_DARK); b.setBackground(NAVY_DARK);
+        b.setFocusPainted(false); b.setBorder(new EmptyBorder(8, 12, 8, 12)); b.setHorizontalAlignment(SwingConstants.LEFT);
+        b.setPreferredSize(new Dimension(172, 36)); b.setMinimumSize(new Dimension(172, 36));
+        return b;
+    }
+
+    private void showDmsWorkbench(){
+        JDialog dlg = new JDialog(this, "DMS Workbench", true);
+        dlg.setSize(980, 560); dlg.setLocationRelativeTo(this); dlg.setLayout(new BorderLayout(0,0));
+        JPanel head = new JPanel(new BorderLayout()); head.setBackground(NAVY_DARK); head.setBorder(new EmptyBorder(12,16,10,16));
+        JLabel ht = new JLabel("DMS WORKBENCH"); ht.setFont(new Font(FONT_MAIN, Font.BOLD, 13)); ht.setForeground(TEXT_ON_DARK); head.add(ht, BorderLayout.WEST);
+        dlg.add(head, BorderLayout.NORTH);
+
+        DefaultTableModel dm = new DefaultTableModel(new String[]{"CODE","TITLE","TYPE","VERSION","STATUS"},0){ public boolean isCellEditable(int r,int c){return false;} };
+        JTable dt = new JTable(dm); dt.setRowHeight(21); dt.setFont(new Font(FONT_MAIN, Font.PLAIN, 11));
+        Runnable reloadDocs = () -> {
+            dm.setRowCount(0);
+            try{ for(java.util.Map<String,Object> d : DmsService.listDocuments(null,null,null,null,null)) dm.addRow(new Object[]{d.get("doc_code"), d.get("title"), d.get("doc_type"), d.get("current_version"), d.get("status")}); }catch(Exception ex){ JOptionPane.showMessageDialog(dlg, "Load failed: "+ex.getMessage()); }
+        };
+
+        JPanel right = new JPanel(new BorderLayout(0,8)); right.setBackground(CARD_BG); right.setBorder(new EmptyBorder(12,12,12,12));
+        JLabel dropLbl = new JLabel("<html><center>Drag & drop files here<br>or use UPLOAD FILE</center></html>", SwingConstants.CENTER);
+        dropLbl.setFont(new Font(FONT_MAIN, Font.BOLD, 12)); dropLbl.setForeground(NAVY);
+        dropLbl.setBorder(new CompoundBorder(new LineBorder(BORDER_BLUE,2,true), new EmptyBorder(18,18,18,18))); dropLbl.setPreferredSize(new Dimension(280,110));
+        JComboBox<String> typeCombo = new JComboBox<>(new String[]{"DRAWING","BOM","PO","RECEIPT","Z_REPORT","ISO","OTHER"});
+        JLabel selLbl = new JLabel("Select a document on the left."); selLbl.setFont(new Font(FONT_MAIN, Font.PLAIN, 11)); selLbl.setBorder(new EmptyBorder(4,0,0,0));
+        java.util.List<String> docIds = new java.util.ArrayList<>();
+        Runnable rebuildIds = () -> { docIds.clear(); try{ for(java.util.Map<String,Object> d : DmsService.listDocuments(null,null,null,null,null)) docIds.add((String)d.get("id")); }catch(Exception ignored){} };
+        rebuildIds.run();
+        java.util.function.Consumer<File> uploadFile = file -> {
+            try{
+                byte[] bytes = java.nio.file.Files.readAllBytes(file.toPath());
+                String actor = currentUser!=null?currentUser.username:"api";
+                if(dt.getSelectedRow()>=0 && JOptionPane.showConfirmDialog(dlg,"Add as new version of selected document?\nYes = new version · No = new document","Upload",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
+                    String id = docIds.get(dt.getSelectedRow());
+                    DmsService.addVersion(id, bytes, file.getName(), java.nio.file.Files.probeContentType(file.toPath()), actor);
+                } else {
+                    DmsService.createDocument(bytes, file.getName(), java.nio.file.Files.probeContentType(file.toPath()), (String)typeCombo.getSelectedItem(), file.getName(), null, null, actor);
+                }
+                rebuildIds.run(); reloadDocs.run(); refreshDashboardKpis();
+                JOptionPane.showMessageDialog(dlg, "Uploaded: "+file.getName());
+            }catch(Exception ex){ JOptionPane.showMessageDialog(dlg, "Upload failed: "+ex.getMessage()); }
+        };
+        dropLbl.setTransferHandler(new TransferHandler(){
+            public boolean canImport(TransferSupport s){ return s.isDataFlavorSupported(java.awt.datatransfer.DataFlavor.javaFileListFlavor); }
+            public boolean importData(TransferSupport s){
+                try{ java.util.List<File> files = (java.util.List<File>) s.getTransferable().getTransferData(java.awt.datatransfer.DataFlavor.javaFileListFlavor); if(!files.isEmpty()) uploadFile.accept(files.get(0)); return true; }catch(Exception e){ return false; }
+            }
+        });
+        JButton uploadBtn = createPrimaryButton("UPLOAD FILE", NAVY); uploadBtn.setPreferredSize(new Dimension(130, BTN_H));
+        uploadBtn.addActionListener(e->{ JFileChooser fc=new JFileChooser(); if(fc.showOpenDialog(dlg)==JFileChooser.APPROVE_OPTION) uploadFile.accept(fc.getSelectedFile()); });
+        JPanel upRow = new JPanel(new FlowLayout(FlowLayout.LEFT,8,0)); upRow.setBackground(CARD_BG); upRow.add(uploadBtn); upRow.add(new JLabel("Type:")); upRow.add(typeCombo);
+        JPanel rightTop = new JPanel(new BorderLayout(0,8)); rightTop.setBackground(CARD_BG); rightTop.add(dropLbl, BorderLayout.CENTER); rightTop.add(upRow, BorderLayout.SOUTH);
+        right.add(rightTop, BorderLayout.NORTH); right.add(selLbl, BorderLayout.CENTER);
+
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.LEFT,6,5)); btns.setBackground(CARD_BG); btns.setBorder(new MatteBorder(1,0,0,0,BORDER_BLUE));
+        JButton dlBtn = createSecondaryButton("DOWNLOAD"); dlBtn.setPreferredSize(new Dimension(130,BTN_H));
+        dlBtn.addActionListener(e->{ int r=dt.getSelectedRow(); if(r<0){ JOptionPane.showMessageDialog(dlg,"Select a document"); return; } try{ var dl=DmsService.download(docIds.get(r), null, currentUser.username); if(dl==null){ JOptionPane.showMessageDialog(dlg,"File not found on disk"); return; } java.awt.Desktop.getDesktop().open(dl.path().toFile()); }catch(Exception ex){ JOptionPane.showMessageDialog(dlg,"Download failed: "+ex.getMessage()); } });
+        btns.add(dlBtn);
+        for(String[] s : new String[][]{{"PENDING_APPROVAL","SEND FOR APPROVAL"},{"VERIFIED","VERIFY"},{"APPROVED","APPROVE"},{"ARCHIVED","ARCHIVE"}}){
+            JButton b = createGhostButton(s[1]); b.setPreferredSize(new Dimension(150,BTN_H)); String st=s[0];
+            b.addActionListener(e->{ int r=dt.getSelectedRow(); if(r<0){ JOptionPane.showMessageDialog(dlg,"Select a document"); return; } try{ DmsService.setStatus(docIds.get(r), st, currentUser.username); rebuildIds.run(); reloadDocs.run(); refreshDashboardKpis(); }catch(Exception ex){ JOptionPane.showMessageDialog(dlg,"Status change failed: "+ex.getMessage()); } });
+            btns.add(b);
+        }
+        JButton closeBtn = createSecondaryButton("CLOSE"); closeBtn.setPreferredSize(new Dimension(100,BTN_H)); closeBtn.addActionListener(e->dlg.dispose()); btns.add(closeBtn);
+        dt.getSelectionModel().addListSelectionListener(e->{ int r=dt.getSelectedRow(); if(r>=0) selLbl.setText("Selected: "+dt.getValueAt(r,1)+" · v"+dt.getValueAt(r,3)+" · "+dt.getValueAt(r,4)); });
+
+        JSplitPane sp = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(dt), right);
+        sp.setDividerLocation(520); sp.setBorder(BorderFactory.createEmptyBorder()); sp.setBackground(LIGHT_BG);
+        dlg.add(sp, BorderLayout.CENTER);
+        dlg.add(btns, BorderLayout.SOUTH);
+        rebuildIds.run(); reloadDocs.run();
+        dlg.setVisible(true);
+    }
+
+    private JPanel dashKpiPanel(){
+        if(dashKpiPanel!=null){ refreshDashboardKpis(); return dashKpiPanel; }
+        dashKpiPanel = new JPanel(new GridLayout(1,4,8,8)); dashKpiPanel.setBackground(Color.WHITE); dashKpiPanel.setBorder(new EmptyBorder(8,8,8,8));
+        kpiActiveWo = dashKpiCard(dashKpiPanel, "Active work orders");
+        kpiPlantOutput = dashKpiCard(dashKpiPanel, "Plant output / OEE");
+        kpiInvStatus = dashKpiCard(dashKpiPanel, "Inventory status");
+        kpiDmsPending = dashKpiCard(dashKpiPanel, "DMS pending approvals");
+        refreshDashboardKpis();
+        return dashKpiPanel;
+    }
+    private JLabel dashKpiCard(JPanel parent, String label){
+        JPanel card = new JPanel(new BorderLayout(0,2)); card.setBackground(CARD_BG); card.setBorder(new CompoundBorder(new LineBorder(BORDER_BLUE,1,true), new EmptyBorder(8,12,8,12)));
+        JLabel cap = new JLabel(label.toUpperCase()); cap.setFont(new Font(FONT_MAIN, Font.BOLD, 9)); cap.setForeground(Color.GRAY);
+        JLabel val = new JLabel("—"); val.setFont(new Font(FONT_MAIN, Font.BOLD, 18)); val.setForeground(NAVY);
+        card.add(cap, BorderLayout.NORTH); card.add(val, BorderLayout.CENTER);
+        parent.add(card);
+        return val;
+    }
+    private void refreshDashboardKpis(){
+        try{
+            int activeWo=0, lowStock=0, pending=0;
+            try(Connection c=DatabaseManager.connect(); Statement st=c.createStatement()){
+                try(ResultSet rs=st.executeQuery("SELECT COUNT(*) FROM work_orders WHERE status IS NULL OR UPPER(status)<>'COMPLETED'")){ if(rs.next()) activeWo=rs.getInt(1); }
+                try(ResultSet rs=st.executeQuery("SELECT COUNT(*) FROM (SELECT p.id FROM products p LEFT JOIN stock_ledger sl ON sl.product_id=p.id GROUP BY p.id HAVING COALESCE(SUM(sl.quantity_change),0) <= p.reorder_level)")){ if(rs.next()) lowStock=rs.getInt(1); }
+                try(ResultSet rs=st.executeQuery("SELECT COUNT(*) FROM documents WHERE status='PENDING_APPROVAL'")){ if(rs.next()) pending=rs.getInt(1); }
+            }catch(Exception ignored){}
+            if(kpiActiveWo!=null) kpiActiveWo.setText(String.valueOf(activeWo));
+            if(kpiPlantOutput!=null) kpiPlantOutput.setText(hmiPanel!=null ? (hmiPanel.getCycles()+" cycles · "+hmiPanel.getMode()) : "—");
+            if(kpiInvStatus!=null) kpiInvStatus.setText(lowStock==0 ? "OK" : lowStock+" low");
+            if(kpiDmsPending!=null) kpiDmsPending.setText(String.valueOf(pending));
+            if(footDmsLabel!=null) footDmsLabel.setText("DMS PENDING: "+pending);
+        }catch(Exception ignored){}
+    }
+    private void refreshStatusBar(){
+        refreshDashboardKpis();
+        try{ if(footPrinterLabel!=null) footPrinterLabel.setText("PRINTER: "+(portComboBox!=null && portComboBox.getSelectedItem()!=null ? portComboBox.getSelectedItem() : "—")); }catch(Exception ignored){}
+    }
+
     private void loadProduction(){
         woModel.setRowCount(0); bomModel.setRowCount(0);
         try(Connection c=DatabaseManager.connect(); Statement st=c.createStatement();
-            ResultSet rs=st.executeQuery("SELECT wo.wo_no, p.name, wo.qty, wo.status, wo.created_at FROM work_orders wo JOIN products p ON p.id=wo.product_id ORDER BY wo.created_at DESC LIMIT 100")){
-            while(rs.next()) woModel.addRow(new Object[]{ rs.getString(1), rs.getString(2), rs.getDouble(3), rs.getString(4), rs.getString(5) });
+            ResultSet rs=st.executeQuery("SELECT wo.wo_no, p.name, wo.qty, wo.status, wo.created_at, p.id, (SELECT COUNT(*) FROM documents d WHERE d.entity_id=p.id) FROM work_orders wo JOIN products p ON p.id=wo.product_id ORDER BY wo.created_at DESC LIMIT 100")){
+            while(rs.next()){
+                String st8=rs.getString(4);
+                int prog = st8!=null && st8.equalsIgnoreCase("COMPLETED") ? 100 : (st8!=null && (st8.equalsIgnoreCase("RUNNING")||st8.equalsIgnoreCase("IN_PROGRESS"))) ? 50 : 0;
+                woModel.addRow(new Object[]{ rs.getString(1), rs.getString(2), rs.getDouble(3), rs.getString(4), rs.getString(5), prog, rs.getInt(7) });
+            }
         }catch(Exception e){ com.pos.core.AppLogger.error("PRODUCTION", "Load WO failed", e); }
         try(Connection c=DatabaseManager.connect(); Statement st=c.createStatement();
             ResultSet rs=st.executeQuery("SELECT b.id, p1.name, p2.name, b.qty FROM bom b JOIN products p1 ON p1.id=b.product_id JOIN products p2 ON p2.id=b.component_id ORDER BY p1.name LIMIT 100")){

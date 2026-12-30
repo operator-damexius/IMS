@@ -7,7 +7,7 @@ public class ProductionPanel extends JPanel {
         setLayout(new BorderLayout(0,0)); setBackground(UiTheme.CARD_BG);
         setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,true), new EmptyBorder(2,2,2,2)));
         add(UiFactory.createCardHeader("PRODUCTION BATCH","bom | work_orders | MANUFACTURING"), BorderLayout.NORTH);
-        woModel=new DefaultTableModel(new String[]{"WO NO","PRODUCT","QTY","STATUS","DATE"},0){ public boolean isCellEditable(int r,int c){return false;}};
+        woModel=new DefaultTableModel(new String[]{"WO NO","PRODUCT","QTY","STATUS","DATE","PROGRESS","DOCS"},0){ public boolean isCellEditable(int r,int c){return false;}};
         woTable=new JTable(woModel); UiFactory.styleTable(woTable);
         bomModel=new DefaultTableModel(new String[]{"BOM ID","PRODUCT","COMPONENT","QTY"},0){ public boolean isCellEditable(int r,int c){return false;}};
         bomTable=new JTable(bomModel); UiFactory.styleTable(bomTable);
