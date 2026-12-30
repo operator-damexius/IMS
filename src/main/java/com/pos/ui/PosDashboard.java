@@ -104,13 +104,7 @@ public class PosDashboard extends JFrame {
         header.setBorder(new EmptyBorder(10, 20, 10, 20)); // PAD=20, aligned with page content
         JPanel headerLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         headerLeft.setBackground(NAVY_DARK); headerLeft.setOpaque(true);
-        // Global search (Ctrl+K): searches the catalog
-        globalSearchField = new JTextField(15);
-        globalSearchField.setMaximumSize(new Dimension(170, 28));
-        globalSearchField.setToolTipText("Search catalog (Ctrl+K)");
-        globalSearchField.setFont(new Font(FONT_MAIN, Font.PLAIN, 11));
-        globalSearchField.addActionListener(e->{ String q=globalSearchField.getText(); if(searchField!=null){ searchField.setText(q); searchField.requestFocusInWindow(); } try{ loadProducts(); }catch(Exception ignored){} });
-        headerLeft.add(globalSearchField);
+        // Global search lives in the left rail (Track B); header stays uncluttered. Field created in rail builder below.
         JPanel headerRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         headerRight.setBackground(NAVY_DARK); headerRight.setOpaque(true);
         userLabel = new JLabel(currentUser.username + " [" + currentUser.role + "]");
@@ -271,7 +265,14 @@ public class PosDashboard extends JFrame {
         JPanel rail = new JPanel(); rail.setLayout(new BoxLayout(rail, BoxLayout.Y_AXIS)); rail.setBackground(NAVY_DARK);
         rail.setBorder(new EmptyBorder(14, 10, 14, 10)); rail.setPreferredSize(new Dimension(192, 0));
         JLabel railTitle = new JLabel("I.M.S."); railTitle.setFont(new Font(FONT_MAIN, Font.BOLD, 16)); railTitle.setForeground(TEXT_ON_DARK); railTitle.setBorder(new EmptyBorder(0,6,2,0)); rail.add(railTitle);
-        JLabel railSub = new JLabel("Manufacturing Suite"); railSub.setFont(new Font(FONT_MAIN, Font.PLAIN, 10)); railSub.setForeground(TEXT_SECONDARY); railSub.setBorder(new EmptyBorder(0,6,10,0)); rail.add(railSub);
+        JLabel railSub = new JLabel("Manufacturing Suite"); railSub.setFont(new Font(FONT_MAIN, Font.PLAIN, 10)); railSub.setForeground(TEXT_SECONDARY); railSub.setBorder(new EmptyBorder(0,6,8,0)); rail.add(railSub);
+        // Global search (Ctrl+K) — full rail width, right below the brand
+        globalSearchField = new JTextField();
+        globalSearchField.setToolTipText("Search catalog (Ctrl+K)");
+        globalSearchField.setFont(new Font(FONT_MAIN, Font.PLAIN, 11));
+        globalSearchField.setMaximumSize(new Dimension(172, 30)); globalSearchField.setPreferredSize(new Dimension(172, 30));
+        globalSearchField.addActionListener(e->{ String q=globalSearchField.getText(); if(searchField!=null){ searchField.setText(q); searchField.requestFocusInWindow(); } try{ loadProducts(); }catch(Exception ignored){} });
+        rail.add(globalSearchField); rail.add(Box.createVerticalStrut(10));
         java.util.List<JButton> railBtns = new java.util.ArrayList<>();
         java.util.function.Consumer<JButton> railItem = labelBtn -> { labelBtn.setMaximumSize(new Dimension(172, 36)); railBtns.add(labelBtn); rail.add(labelBtn); rail.add(Box.createVerticalStrut(2)); };
         Runnable syncRail = () -> { int si = tabs.getSelectedIndex(); for(int i=0;i<railBtns.size();i++){ boolean on = (i==1 && si==0) || (i==2 && si==3) || (i==3 && si==1) || (i==4 && si==2) || (i==5 && si==4); railBtns.get(i).setBackground(on ? new Color(30,64,175) : NAVY_DARK); } };

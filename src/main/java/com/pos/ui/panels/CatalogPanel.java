@@ -33,18 +33,21 @@ public class CatalogPanel extends JPanel {
         reorderAlertLabel.setBorder(new CompoundBorder(new LineBorder(new Color(230,160,150),1,false), new EmptyBorder(3,8,3,8))); reorderAlertLabel.setOpaque(true); reorderAlertLabel.setBackground(UiTheme.WARN_BG); reorderAlertLabel.setVisible(false);
         reorderAlertLabel.setPreferredSize(new Dimension(90,26));
         searchPanel.add(si, BorderLayout.WEST); searchPanel.add(searchField, BorderLayout.CENTER); searchPanel.add(reorderAlertLabel, BorderLayout.EAST);
-        // BARCODE/SCALE row - aligned FlowLayout with fixed heights
-        hwPanel=new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4)); hwPanel.setBackground(UiTheme.CARD_BG); hwPanel.setBorder(new MatteBorder(1,0,0,0, UiTheme.BORDER_BLUE));
-        hwPanel.add(UiFactory.styledLabel("BARCODE SCAN", UiTheme.TEXT_DARK));
+        // BARCODE/SCALE rows - two stacked rows (reflow instead of clipping at narrow panel widths)
+        hwPanel=new JPanel(new BorderLayout(0,4)); hwPanel.setBackground(UiTheme.CARD_BG); hwPanel.setBorder(new MatteBorder(1,0,0,0, UiTheme.BORDER_BLUE));
+        JPanel hwRow1=new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4)); hwRow1.setBackground(UiTheme.CARD_BG);
+        hwRow1.add(UiFactory.styledLabel("BARCODE SCAN", UiTheme.TEXT_DARK));
         barcodeField=new JTextField(14); barcodeField.setFont(UiTheme.fontMain(Font.PLAIN,11)); barcodeField.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(4,7,4,7))); barcodeField.setBackground(new Color(255,255,220)); barcodeField.setPreferredSize(new Dimension(160,UiTheme.BTN_H));
         if(onScan!=null) barcodeField.addActionListener(e->onScan.run());
-        hwPanel.add(barcodeField);
+        hwRow1.add(barcodeField);
         Dimension scanBtnSize=new Dimension(130,UiTheme.BTN_H);
-        JButton scanBtn=UiFactory.createSecondaryButton("SCAN -> CART"); scanBtn.setPreferredSize(scanBtnSize); scanBtn.setMinimumSize(scanBtnSize); scanBtn.setMaximumSize(scanBtnSize); if(onScan!=null) scanBtn.addActionListener(e->onScan.run()); hwPanel.add(scanBtn);
-        hwPanel.add(UiFactory.styledLabel("SCALE KG", UiTheme.TEXT_DARK));
-        scaleField=new JTextField("1.0",5); scaleField.setFont(UiTheme.fontMain(Font.PLAIN,11)); scaleField.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(4,7,4,7))); scaleField.setBackground(Color.WHITE); scaleField.setPreferredSize(new Dimension(70,UiTheme.BTN_H)); hwPanel.add(scaleField);
-        JButton scaleBtn=UiFactory.createGhostButton("READ SCALE"); scaleBtn.setPreferredSize(scanBtnSize); scaleBtn.setMinimumSize(scanBtnSize); scaleBtn.setMaximumSize(scanBtnSize); if(onScale!=null) scaleBtn.addActionListener(e->onScale.run()); hwPanel.add(scaleBtn);
-        JLabel weightHint=new JLabel("USE WEIGHT FOR QTY"); weightHint.setFont(UiTheme.fontMain(Font.PLAIN,9)); weightHint.setForeground(new Color(100,100,100)); hwPanel.add(weightHint);
+        JButton scanBtn=UiFactory.createSecondaryButton("SCAN -> CART"); scanBtn.setPreferredSize(scanBtnSize); scanBtn.setMinimumSize(scanBtnSize); scanBtn.setMaximumSize(scanBtnSize); if(onScan!=null) scanBtn.addActionListener(e->onScan.run()); hwRow1.add(scanBtn);
+        JPanel hwRow2=new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4)); hwRow2.setBackground(UiTheme.CARD_BG);
+        hwRow2.add(UiFactory.styledLabel("SCALE KG", UiTheme.TEXT_DARK));
+        scaleField=new JTextField("1.0",5); scaleField.setFont(UiTheme.fontMain(Font.PLAIN,11)); scaleField.setBorder(new CompoundBorder(new LineBorder(UiTheme.BORDER_BLUE,1,false), new EmptyBorder(4,7,4,7))); scaleField.setBackground(Color.WHITE); scaleField.setPreferredSize(new Dimension(70,UiTheme.BTN_H)); hwRow2.add(scaleField);
+        JButton scaleBtn=UiFactory.createGhostButton("READ SCALE"); scaleBtn.setPreferredSize(scanBtnSize); scaleBtn.setMinimumSize(scanBtnSize); scaleBtn.setMaximumSize(scanBtnSize); if(onScale!=null) scaleBtn.addActionListener(e->onScale.run()); hwRow2.add(scaleBtn);
+        JLabel weightHint=new JLabel("USE WEIGHT FOR QTY"); weightHint.setFont(UiTheme.fontMain(Font.PLAIN,9)); weightHint.setForeground(new Color(100,100,100)); hwRow2.add(weightHint);
+        hwPanel.add(hwRow1, BorderLayout.NORTH); hwPanel.add(hwRow2, BorderLayout.CENTER);
         // Category chips
         categoryPanel=new JPanel(new FlowLayout(FlowLayout.LEFT,6,4)); categoryPanel.setBackground(UiTheme.CARD_BG); categoryPanel.setBorder(new EmptyBorder(4,10,4,10));
         JPanel north=new JPanel(new BorderLayout(0,0)); north.setBackground(UiTheme.CARD_BG); north.add(searchPanel, BorderLayout.NORTH); north.add(categoryPanel, BorderLayout.CENTER); north.add(hwPanel, BorderLayout.SOUTH);
@@ -53,8 +56,10 @@ public class CatalogPanel extends JPanel {
         table=new JTable(model); table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION); table.setRowHeight(32);
         table.getColumnModel().getColumn(0).setMinWidth(0); table.getColumnModel().getColumn(0).setMaxWidth(0);
         table.getColumnModel().getColumn(7).setMinWidth(0); table.getColumnModel().getColumn(7).setMaxWidth(0);
-        table.getColumnModel().getColumn(1).setPreferredWidth(90); table.getColumnModel().getColumn(2).setPreferredWidth(200);
-        table.getColumnModel().getColumn(3).setPreferredWidth(80); table.getColumnModel().getColumn(5).setPreferredWidth(70);
+        // Column widths sized to the panel (~500px at the default split) so nothing clips/truncates
+        table.getColumnModel().getColumn(1).setPreferredWidth(84); table.getColumnModel().getColumn(2).setPreferredWidth(150);
+        table.getColumnModel().getColumn(3).setPreferredWidth(62); table.getColumnModel().getColumn(4).setPreferredWidth(66);
+        table.getColumnModel().getColumn(5).setPreferredWidth(58); table.getColumnModel().getColumn(6).setPreferredWidth(76);
         UiFactory.styleTable(table);
         table.getSelectionModel().addListSelectionListener(e->updateStockLabel());
         if(onAddToCart!=null) table.addMouseListener(new java.awt.event.MouseAdapter(){ public void mouseClicked(java.awt.event.MouseEvent e){ if(e.getClickCount()==2) onAddToCart.run(); }});
